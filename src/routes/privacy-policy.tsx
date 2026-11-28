@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage, type LegalSection } from "@/components/legal-page";
 import { legal } from "@/lib/legal";
 import { txt } from "@/lib/page-text/privacyPolicy";
+import { Route as RootRoute } from "./__root";
 
 export const Route = createFileRoute("/privacy-policy")({
   component: PrivacyPolicy,
@@ -23,6 +24,12 @@ export const Route = createFileRoute("/privacy-policy")({
     links: [{ rel: "canonical", href: `${legal.origin}/privacy-policy` }],
   }),
 });
+
+/** Google reCAPTCHA on the contact form, described only while it is on (src/lib/contact/recaptcha-key.ts). */
+function RecaptchaParagraph() {
+  const on = RootRoute.useLoaderData({ select: (d) => Boolean(d?.recaptchaKey) });
+  return on ? <p>{txt.recaptcha}</p> : null;
+}
 
 const SECTIONS: LegalSection[] = [
   {
@@ -300,6 +307,7 @@ const SECTIONS: LegalSection[] = [
           {txt.p44}</p>
         <p>
           {txt.p45}</p>
+        <RecaptchaParagraph />
       </>
     ),
   },

@@ -43,6 +43,13 @@ export const contactContent = {
     sending: "Sending…",
     privacy: "We use what you send only to reply to you.",
     privacyLink: "Privacy Policy",
+    /**
+     * Under the Send button while reCAPTCHA is on, in place of Google's floating badge (Google requires one or the
+     * other). {privacy} and {terms} become links to Google's pages, which open in a new tab.
+     */
+    recaptcha: "This site is protected by reCAPTCHA and the {privacy} and {terms} apply.",
+    recaptchaPrivacy: "Google Privacy Policy",
+    recaptchaTerms: "Google Terms of Service",
   },
 
   sent: {

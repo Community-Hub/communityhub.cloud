@@ -2670,3 +2670,9 @@ main:focus {
     max-width: none;
   }
 }
+
+/* reCAPTCHA on the contact forms: Google's floating badge would cover the page (Nothing may cover anything), so it is
+   hidden and the forms show Google's notice under the Send button instead, as Google allows. */
+.grecaptcha-badge {
+  visibility: hidden;
+}

@@ -105,6 +105,17 @@ instead. `CMS.md` says which route and sender production uses today.
 `/contact?mode=demo` opens the booking form; `/contact?topic=…` pre-fills a
 topic.
 
+Spam protection: a hidden field that only scripts fill in, rate limits counted
+in the database, and Google reCAPTCHA v3 when `RECAPTCHA_SITE_KEY` and
+`RECAPTCHA_SECRET_KEY` are both set (`src/lib/contact/recaptcha.server.ts`).
+reCAPTCHA is invisible: Google's script loads once a visitor starts using a
+form, each Send carries a fresh token, and the server checks it before the rate
+limits. A visitor it refuses (including one whose browser blocks Google) is
+offered the email address, like any message the site could not send. If the
+server cannot reach Google, or Google rejects the secret key, messages go
+through and the problem is logged. A wrong site key refuses everyone, so send
+one real message after setting or changing the keys.
+
 ## Tests
 
 ```sh
