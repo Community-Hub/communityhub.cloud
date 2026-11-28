@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { getCmsState, getEditorHost } from "@/lib/cms/state";
+import { getRecaptchaSiteKey } from "@/lib/contact/recaptcha-key";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { SiteHeader } from "@/components/site-header";
 import appCss from "../styles.css?url";
@@ -19,9 +20,10 @@ const PageEditor = lazy(() => import("@/components/admin/page-editor").then((m) 
 export const Route = createRootRoute({
   // The saved edits are loaded once per page load, applied to the content before anything is drawn,
   // and handed to the browser so its first render matches the server's.
+  // The reCAPTCHA site key ("" when it is off) comes with them, so /contact and the privacy policy know at once.
   loader: async () => {
-    const [cms, editorHost] = await Promise.all([getCmsState(), getEditorHost()]);
-    return { cms, editorHost };
+    const [cms, editorHost, recaptchaKey] = await Promise.all([getCmsState(), getEditorHost(), getRecaptchaSiteKey()]);
+    return { cms, editorHost, recaptchaKey };
   },
   staleTime: Number.POSITIVE_INFINITY,
   head: ({ loaderData }) => ({

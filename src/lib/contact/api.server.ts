@@ -3,14 +3,18 @@
  * (`site.formInbox`). Server only.
  *
  * Body (JSON):
- *   message  { kind?: "message", name, email, organization, topic, message, website }
- *   demo     { kind: "demo", name, email, organization, phone, interest, date, window, timeZone, meeting, notes, website }
+ *   message  { kind?: "message", name, email, organization, topic, message, website, recaptcha }
+ *   demo     { kind: "demo", name, email, organization, phone, interest, date, window, timeZone, meeting, notes, website, recaptcha }
+ * `recaptcha` is the reCAPTCHA v3 token, needed only when reCAPTCHA is on (recaptcha.server.ts).
  *
  * Answers (JSON, never cached), which the forms in src/routes/contact.tsx read:
  *   200 { ok: true }                     sent (also the quiet answer when the hidden "website" field is filled in)
  *   400 { ok: false, fields: {...} }     a field needs fixing; the messages are shown under the fields
  *   400 { ok: false, error }             not JSON, not an object, or an unknown kind
  *   403 / 415 { ok: false, error }       not sent by this site's own page
+ *   403 { ok: false, error }             reCAPTCHA is on and the token is missing, invalid, or scored as automated.
+ *                                        Checked before the rate limits, so refused senders use up none of them
+ *                                        (more than 20 checks from one address in 10 minutes answer 429).
  *   413 { ok: false, error }             far longer than anything the forms allow
  *   429 { ok: false, error }             too many messages and requests from one network address or one email address,
  *                                        or from everyone together, in a short time (counted in the database, so the
@@ -25,6 +29,8 @@ import { site } from "../site.ts";
 import { checkDemo, demoSubject, demoText, readDemo } from "./demo.ts";
 import { demoCalendar } from "./ics.ts";
 import { canSendMail, MailError, sendFormMail, type FormMail } from "./mail.server.ts";
+import { RECAPTCHA_ACTIONS } from "./recaptcha.ts";
+import { checkRecaptcha, recaptchaKeys } from "./recaptcha.server.ts";
 import { checkContact, cleanText, contactSubject, contactText, isEmailAddress, readContact } from "./validate.ts";
 
 /** Comfortably above the longest message the forms allow (5,000 characters plus the other fields, in UTF-8). */
@@ -36,6 +42,11 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const EMAIL_MAX_PER_HOUR = 5;
 /** At most this many from everyone together in an hour: a flood guard that keeps the inbox and the Resend quota safe. */
 const ALL_MAX_PER_HOUR = 60;
+/**
+ * At most this many reCAPTCHA checks from one network address in the window, counted in this server process.
+ * Refused senders use up none of the limits above, so this keeps a script from making unlimited calls to Google.
+ */
+const CHECK_MAX = 20;
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -74,16 +85,18 @@ function clientAddress(request: Request): string {
   return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-const g = globalThis as typeof globalThis & { __contactSends__?: Map<string, number[]> };
+const g = globalThis as typeof globalThis & { __contactSends__?: Map<string, number[]>; __contactChecks__?: Map<string, number[]> };
 
 /**
  * Counts a message or request from `address` and says whether it may go. Kept in this server process, so it slows a
- * person or script that sends again and again; it is not a guarantee across many servers.
+ * person or script that sends again and again; it is not a guarantee across many servers. `checks` counts reCAPTCHA
+ * checks instead, against CHECK_MAX.
  */
-function takeSendSlot(address: string, now = Date.now()): boolean {
-  const sends = (g.__contactSends__ ??= new Map<string, number[]>());
+function takeSendSlot(address: string, now = Date.now(), counter: "sends" | "checks" = "sends"): boolean {
+  const sends = counter === "checks" ? (g.__contactChecks__ ??= new Map<string, number[]>()) : (g.__contactSends__ ??= new Map<string, number[]>());
+  const max = counter === "checks" ? CHECK_MAX : RATE_MAX;
   const recent = (sends.get(address) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (recent.length >= RATE_MAX) {
+  if (recent.length >= max) {
     sends.set(address, recent);
     return false;
   }
@@ -210,6 +223,22 @@ export async function handleContact(request: Request): Promise<Response> {
 
   const composed = compose(kind, body);
   if ("fields" in composed) return json({ ok: false, fields: composed.fields }, 400);
+
+  // Before the rate limits, so automated senders cannot use up the limit that everyone shares.
+  if (recaptchaKeys()) {
+    if (!takeSendSlot(clientAddress(request), Date.now(), "checks")) {
+      console.warn(`[contact] refused a ${kind === "demo" ? "demo request" : "message"}: too many reCAPTCHA checks from one address`);
+      return json({ ok: false, error: "Too many messages from here in a few minutes. Try again later." }, 429, { "retry-after": String(RATE_WINDOW_MS / 1000) });
+    }
+    const person = await checkRecaptcha((body as { recaptcha?: unknown }).recaptcha, RECAPTCHA_ACTIONS[kind]);
+    if (!person.ok) {
+      // A missing or unrecognised token is also what every visitor sends when RECAPTCHA_SITE_KEY is wrong, so it is
+      // logged as an error to stand out.
+      const log = person.reason === "no token" || person.reason.includes("invalid-input-response") ? console.error : console.warn;
+      log(`[contact] refused a ${kind === "demo" ? "demo request" : "message"}: reCAPTCHA (${person.reason})`);
+      return json({ ok: false, error: "The website could not confirm that a person sent this." }, 403);
+    }
+  }
 
   const slot = await takeSharedSendSlot(kind, clientAddress(request), senderEmail(body));
   if (slot !== "ok") {

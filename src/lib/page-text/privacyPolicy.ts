@@ -130,6 +130,8 @@ export const txt = registerText("privacyPolicy", "Privacy Policy", {
   title13: "Cookies",
   p44: "We use only strictly necessary cookies: a secure session cookie that keeps you signed in and expires after 24 hours. We do not use advertising cookies.",
   p45: "Your browser can block or delete cookies. If you block the session cookie, you may not be able to stay signed in to Data Hub or the Studio.",
+  /** Shown only while reCAPTCHA is on for the contact form. */
+  recaptcha: "The contact form on communityhub.cloud uses Google reCAPTCHA to keep out automated spam. Once you start using the form, reCAPTCHA runs in that browser tab while you stay on the site: it collects information about your device and how you use the pages, may set its own cookie, and sends that information to Google, whose Privacy Policy and Terms of Service apply. We use the result only to decide whether to accept a message.",
   title14: "Children",
   p46: "Community Hub is not directed to children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, contact",
   p47: "and we will delete it. In the European Union and the United Kingdom, the minimum age for consent to online services is 16 unless local law sets a lower age.",

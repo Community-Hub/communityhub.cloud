@@ -48,6 +48,8 @@ import {
   type ContactInput,
   type Sender,
 } from "@/lib/contact/validate";
+import { loadRecaptcha, RECAPTCHA_ACTIONS, recaptchaToken, type RecaptchaAction } from "@/lib/contact/recaptcha";
+import { Route as RootRoute } from "./__root";
 import { copy } from "@/lib/copy";
 import { imageSize } from "@/lib/image-dimensions";
 import { BRING_HREF, PRICING_HREF } from "@/lib/links";
@@ -110,6 +112,8 @@ function Contact() {
     if (next === mode) return;
     void navigate({ search: (prev) => ({ ...prev, mode: next === "demo" ? "demo" : undefined }), replace: true, resetScroll: false });
   };
+  // The reCAPTCHA site key, or "" when reCAPTCHA is off (src/lib/contact/recaptcha-key.ts).
+  const recaptchaKey = RootRoute.useLoaderData({ select: (d) => d?.recaptchaKey ?? "" });
   const t = contactContent;
   const photo = imageSize(t.image);
   return (
@@ -124,7 +128,7 @@ function Contact() {
             </div>
 
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <ContactCard mode={mode} onMode={setMode} initial={prefill(search)} />
+              <ContactCard mode={mode} onMode={setMode} initial={prefill(search)} recaptchaKey={recaptchaKey} />
             </div>
 
             <aside aria-label={t.otherWays} className="min-w-0 lg:col-start-1 lg:row-start-2">
@@ -175,20 +179,41 @@ function Contact() {
 const NOBODY: Sender = { name: "", email: "", organization: "" };
 const isSenderField = (field: string): field is keyof Sender => field === "name" || field === "email" || field === "organization";
 
-/** The white card: the switch between the two forms, then the chosen form. Both stay mounted, so nothing typed is lost. */
-function ContactCard({ mode, onMode, initial }: { mode: Mode; onMode: (next: Mode) => void; initial: Partial<ContactInput> }) {
+/**
+ * The white card: the switch between the two forms, then the chosen form. Both stay mounted, so nothing typed is lost.
+ * With reCAPTCHA on, Google's script is loaded the first time the visitor starts using the card (focus or a click, not a
+ * finger scrolling past it), not before.
+ */
+function ContactCard({
+  mode,
+  onMode,
+  initial,
+  recaptchaKey,
+}: {
+  mode: Mode;
+  onMode: (next: Mode) => void;
+  initial: Partial<ContactInput>;
+  recaptchaKey: string;
+}) {
   const base = useId();
   // Name, email and organization carry over from one form to the other.
   const [sender, setSender] = useState<Sender>(NOBODY);
+  const recaptchaStarted = useRef(false);
+  const startRecaptcha = () => {
+    if (!recaptchaKey || recaptchaStarted.current) return;
+    recaptchaStarted.current = true;
+    // A failed load is tried again when Send is pressed.
+    loadRecaptcha(recaptchaKey).catch(() => {});
+  };
   return (
-    <div className={CARD}>
+    <div className={CARD} onFocusCapture={startRecaptcha} onClickCapture={startRecaptcha}>
       <ModeSwitch base={base} mode={mode} onMode={onMode} />
       {MODES.map((m) => (
         <div key={m} role="tabpanel" id={`${base}-${m}`} aria-labelledby={`${base}-${m}-tab`} hidden={m !== mode} className="mt-8">
           {m === "message" ? (
-            <MessageForm sender={sender} onSender={setSender} initial={initial} />
+            <MessageForm sender={sender} onSender={setSender} initial={initial} recaptchaKey={recaptchaKey} />
           ) : (
-            <DemoForm sender={sender} onSender={setSender} />
+            <DemoForm sender={sender} onSender={setSender} recaptchaKey={recaptchaKey} />
           )}
         </div>
       ))}
@@ -254,8 +279,15 @@ function pickProblems<F extends string>(raw: unknown, order: readonly F[]): Prob
 /**
  * The sending half of a form: the messages under its fields, where it stands, and where focus goes next.
  * When the name, email or organization change in the other form (`sender`), the messages shown here follow (`recheck`).
+ * With reCAPTCHA on (`recaptcha.siteKey`), every send carries a fresh token made for this form's action.
  */
-function useSender<F extends string, S>(base: string, order: readonly F[], sender: Sender, recheck: () => Problems<F>) {
+function useSender<F extends string, S>(
+  base: string,
+  order: readonly F[],
+  sender: Sender,
+  recheck: () => Problems<F>,
+  recaptcha: { siteKey: string; action: RecaptchaAction },
+) {
   const resultRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Problems<F>>({});
   const [status, setStatus] = useState<Status<S>>({ kind: "idle" });
@@ -293,10 +325,13 @@ function useSender<F extends string, S>(base: string, order: readonly F[], sende
       setStatus({ kind: "sending" });
       let next: Status<S> = { kind: "unavailable" };
       try {
+        // Without a token (Google's script blocked or unreachable) the server refuses the message and the
+        // visitor is offered their own email, as for any message the website could not send.
+        const token = recaptcha.siteKey ? await recaptchaToken(recaptcha.siteKey, recaptcha.action) : "";
         const res = await fetch("/api/contact", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify(token ? { ...body, recaptcha: token } : body),
         });
         const reply: unknown = await res.json().catch(() => null);
         if (res.ok && (reply as { ok?: unknown } | null)?.ok === true) next = { kind: "sent", as };
@@ -328,13 +363,26 @@ function useSender<F extends string, S>(base: string, order: readonly F[], sende
 
 type OnField = (field: string) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
 
-function MessageForm({ sender, onSender, initial }: { sender: Sender; onSender: (next: Sender) => void; initial: Partial<ContactInput> }) {
+function MessageForm({
+  sender,
+  onSender,
+  initial,
+  recaptchaKey,
+}: {
+  sender: Sender;
+  onSender: (next: Sender) => void;
+  initial: Partial<ContactInput>;
+  recaptchaKey: string;
+}) {
   const t = contactContent.form;
   const base = useId();
   const id = (field: keyof ContactInput) => `${base}-${field}`;
   const [own, setOwn] = useState({ topic: initial.topic ?? "", message: initial.message ?? "", website: "" });
   const values: ContactInput = { ...sender, ...own };
-  const form = useSender<ContactField, ContactInput>(base, CONTACT_FIELDS, sender, () => checkContact(readContact(values)));
+  const form = useSender<ContactField, ContactInput>(base, CONTACT_FIELDS, sender, () => checkContact(readContact(values)), {
+    siteKey: recaptchaKey,
+    action: RECAPTCHA_ACTIONS.message,
+  });
 
   const set: OnField = (field) => (event) => {
     const value = event.target.value;
@@ -426,7 +474,7 @@ function MessageForm({ sender, onSender, initial }: { sender: Sender; onSender: 
           />
         </Field>
         <HiddenField id={id("website")} value={own.website} onChange={set("website")} />
-        <SubmitRow sending={sending} label={t.send} sendingLabel={t.sending} />
+        <SubmitRow sending={sending} label={t.send} sendingLabel={t.sending} recaptcha={!!recaptchaKey} />
       </form>
     </>
   );
@@ -460,7 +508,7 @@ function timeZones(here: string): string[] {
 
 const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
-function DemoForm({ sender, onSender }: { sender: Sender; onSender: (next: Sender) => void }) {
+function DemoForm({ sender, onSender, recaptchaKey }: { sender: Sender; onSender: (next: Sender) => void; recaptchaKey: string }) {
   const t = contactContent.demo;
   const f = contactContent.form;
   const base = useId();
@@ -468,7 +516,10 @@ function DemoForm({ sender, onSender }: { sender: Sender; onSender: (next: Sende
   const [own, setOwn] = useState<DemoOwn>(NO_DEMO);
   const [zones, setZones] = useState<string[]>([]);
   const values: DemoInput = { ...sender, ...own };
-  const form = useSender<DemoField, DemoInput>(base, DEMO_FIELDS, sender, () => checkDemo(readDemo(values)));
+  const form = useSender<DemoField, DemoInput>(base, DEMO_FIELDS, sender, () => checkDemo(readDemo(values)), {
+    siteKey: recaptchaKey,
+    action: RECAPTCHA_ACTIONS.demo,
+  });
 
   // The visitor's time zone is only known in the browser, so it is filled in once the page has loaded.
   useEffect(() => {
@@ -670,7 +721,7 @@ function DemoForm({ sender, onSender }: { sender: Sender; onSender: (next: Sende
           </Field>
         </div>
         <HiddenField id={id("website")} value={own.website} onChange={set("website")} />
-        <SubmitRow sending={sending} label={t.send} sendingLabel={t.sending} />
+        <SubmitRow sending={sending} label={t.send} sendingLabel={t.sending} recaptcha={!!recaptchaKey} />
       </form>
     </>
   );
@@ -793,19 +844,43 @@ function HiddenField({ id, value, onChange }: { id: string; value: string; onCha
   );
 }
 
-function SubmitRow({ sending, label, sendingLabel }: { sending: boolean; label: string; sendingLabel: string }) {
+/** Google's own pages, linked from the reCAPTCHA notice. They open in a new tab so nothing typed is lost. */
+const GOOGLE_PRIVACY = "https://policies.google.com/privacy";
+const GOOGLE_TERMS = "https://policies.google.com/terms";
+const QUIET_LINK = "underline decoration-ink/30 underline-offset-2 transition-colors duration-150 hover:text-pine hover:decoration-current motion-reduce:transition-none";
+
+/** Send, the privacy note, and (while reCAPTCHA is on) Google's notice in place of its floating badge. */
+function SubmitRow({ sending, label, sendingLabel, recaptcha }: { sending: boolean; label: string; sendingLabel: string; recaptcha: boolean }) {
   const t = contactContent.form;
   return (
-    <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:gap-6">
-      <button type="submit" disabled={sending} className="btn-primary disabled:cursor-wait disabled:opacity-70 max-sm:w-full">
-        {sending ? sendingLabel : label}
-      </button>
-      <p className="t-small text-ink/70">
-        {t.privacy}{" "}
-        <AppLink href="/privacy-policy" className={INLINE_LINK}>
-          {t.privacyLink}
-        </AppLink>
-      </p>
+    <div className="pt-1">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+        <button type="submit" disabled={sending} className="btn-primary disabled:cursor-wait disabled:opacity-70 max-sm:w-full">
+          {sending ? sendingLabel : label}
+        </button>
+        <p className="t-small text-ink/70">
+          {t.privacy}{" "}
+          <AppLink href="/privacy-policy" className={INLINE_LINK}>
+            {t.privacyLink}
+          </AppLink>
+        </p>
+      </div>
+      {recaptcha && (
+        <p className="mt-4 text-sm text-ink/70">
+          {fill(t.recaptcha, {
+            privacy: (
+              <a href={GOOGLE_PRIVACY} target="_blank" rel="noopener" className={QUIET_LINK}>
+                {t.recaptchaPrivacy}
+              </a>
+            ),
+            terms: (
+              <a href={GOOGLE_TERMS} target="_blank" rel="noopener" className={QUIET_LINK}>
+                {t.recaptchaTerms}
+              </a>
+            ),
+          })}
+        </p>
+      )}
     </div>
   );
 }
