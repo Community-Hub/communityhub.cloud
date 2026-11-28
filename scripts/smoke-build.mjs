@@ -19,12 +19,12 @@ const PORT = process.env.SMOKE_PORT || "4191";
 // All public routes; must match PUBLIC_ROUTES in src/lib/legacy-redirects.ts
 // (cross-checked below against /sitemap.xml, which is generated from it).
 const PAGES = [
-  "/", "/about", "/bring-dashboard-to-your-community", "/citywide-dashboard", "/community-calendar",
+  "/", "/about", "/bring-dashboard-to-your-community", "/citywide-dashboard", "/communities", "/community-calendar",
   "/community-voices", "/contact", "/dashboard-builder", "/data-hub", "/digital-signage",
   "/implementations", "/implementations/city-of-oberlin", "/implementations/great-lakes-science-center",
   "/implementations/midtown-cleveland", "/implementations/oberlin-college", "/implementations/oberlin-public-schools",
-  "/phone-app", "/pricing", "/privacy-policy", "/terms-of-service", "/products", "/research", "/resources",
-  "/services", "/stories", "/story", "/toolkit", "/web-embeddables",
+  "/lorawan", "/phone-app", "/pricing", "/privacy-policy", "/terms-of-service", "/products", "/research", "/resources",
+  "/services", "/stories", "/story", "/studios", "/toolkit", "/web-embeddables",
 ];
 // Genuine-404 paths: the old error page, an unknown page, missing assets.
 const NOT_FOUND = ["/404.html", "/not-a-page", "/assets/definitely-missing-smoke.jpg", "/missing-smoke.js", "/assets/deck/definitely-missing-smoke.png"];
