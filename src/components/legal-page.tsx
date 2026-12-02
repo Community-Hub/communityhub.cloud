@@ -21,11 +21,14 @@ export function LegalPage({
   description,
   intro,
   sections,
+  lastUpdated = legal.lastUpdated,
 }: {
   title: string;
   description: string;
   intro: string;
   sections: LegalSection[];
+  /** Defaults to the date shared by both legal pages. */
+  lastUpdated?: string;
 }) {
   useEffect(() => {
     const target = consumeNavigationTarget();
@@ -48,7 +51,7 @@ export function LegalPage({
             </div>
             <div>
               <dt className="font-semibold text-ink">{txt.dt2}</dt>
-              <dd>{legal.lastUpdated}</dd>
+              <dd>{lastUpdated}</dd>
             </div>
             <div>
               <dt className="font-semibold text-ink">{txt.dt3}</dt>
