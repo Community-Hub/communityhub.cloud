@@ -351,6 +351,7 @@ function PrivacyPolicy() {
       description={txt.description1}
       intro={txt.intro1}
       sections={SECTIONS}
+      lastUpdated={legal.privacyLastUpdated}
     />
   );
 }

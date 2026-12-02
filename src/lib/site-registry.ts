@@ -81,7 +81,7 @@ const roots: RootSpec[] = [
   { name: "team", page: "About", value: team },
   { name: "homeMission", page: "Home", value: homeMission },
   // The sentence Google's review requires word for word (limitedUse) and the web addresses stay as they are in the code.
-  { name: "legal", page: "Privacy Policy and Terms", value: legal, only: ["entity", "address", "product", "privacyEmail", "supportEmail", "effectiveDate", "lastUpdated"] },
+  { name: "legal", page: "Privacy Policy and Terms", value: legal, only: ["entity", "address", "product", "privacyEmail", "supportEmail", "effectiveDate", "lastUpdated", "privacyLastUpdated"] },
   { name: "servicesLink", page: "Products", value: SERVICES, only: ["label"] },
   { name: "studioShows", page: "Studios", value: STUDIO_SHOWS, only: ["title", "meta"] },
   { name: "studioMaps", page: "Studios", value: STUDIO_MAPS, only: ["title", "meta"] },

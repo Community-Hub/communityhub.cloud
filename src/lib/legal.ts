@@ -16,6 +16,8 @@ export const legal = {
   origin: "https://www.communityhub.cloud",
   effectiveDate: "October 24, 2026",
   lastUpdated: "October 24, 2026",
+  /** The Privacy Policy's own "Last updated" date; it changes more often than the terms. */
+  privacyLastUpdated: "December 2, 2026",
   googlePermissionsUrl: "https://myaccount.google.com/permissions",
   googleApiPolicyUrl: "https://developers.google.com/terms/api-services-user-data-policy",
   /** The exact sentence Google's Limited Use review looks for. Do not paraphrase it. */

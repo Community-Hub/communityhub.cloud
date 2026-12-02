@@ -79,6 +79,18 @@ try {
     else await res.arrayBuffer();
   }
 
+  // The privacy policy Google reviews: its own "Last updated" date (the terms keep theirs) and the
+  // disconnect and retention wording that matches how Data Hub works since the December 2026 change.
+  const privacy = await (await req("/privacy-policy"))?.text();
+  const terms = await (await req("/terms-of-service"))?.text();
+  for (const phrase of ["December 2, 2026", "Disconnect", "revokes our access at Google", "Disabling a data source only pauses imports", "including after the data source is disconnected or deleted"]) {
+    if (!privacy?.includes(phrase)) fail(`/privacy-policy is missing "${phrase}"`);
+  }
+  for (const phrase of ["Change Account", "remains enabled in Data Hub"]) {
+    if (privacy?.includes(phrase)) fail(`/privacy-policy still says "${phrase}"`);
+  }
+  if (terms?.includes("December 2, 2026")) fail("/terms-of-service took the privacy policy's Last updated date");
+
   // Sitemap lists exactly the public routes (ties PAGES to PUBLIC_ROUTES).
   const sitemap = await req("/sitemap.xml");
   if (!sitemap || sitemap.status !== 200) fail(`/sitemap.xml returned ${sitemap?.status ?? 0}`);
