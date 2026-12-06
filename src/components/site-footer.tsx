@@ -1,13 +1,14 @@
 import { AppLink } from "@/components/app-link";
 import { Wordmark } from "@/components/site-header";
 import { copy } from "@/lib/copy";
+import { site } from "@/lib/site";
 import { txt } from "@/lib/page-text/siteFooter";
 
 /**
  * The one footer, at the end of every page: the logo, the copyright line and the two legal pages. It no longer repeats
  * the menu (John and Madeleine, 3 Dec 2026: "it's very redundant to the menu ... so maybe just © 2026 Community Hub,
- * just those bottom two ... the logo again at the bottom, but just not much else"). Contact us and every product stay
- * one click away in the header.
+ * just those bottom two ... the logo again at the bottom, but just not much else"). One "Contact us" stays, so every page
+ * ends with a way to get in touch (owner, 6 Dec 2026); it shares the header's wording. Every product is in the header.
  */
 export function SiteFooter() {
   return (
@@ -18,7 +19,9 @@ export function SiteFooter() {
         </AppLink>
         <p className="md:mr-auto">
           {copy.siteFooter.SiteFooter.p2} {" "}{txt.p1}</p>
-        <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-1">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1">
+          <AppLink href={site.contactHref} className="inline-flex min-h-8 items-center font-semibold text-pine hover:underline hover:underline-offset-4">
+            {copy.siteHeader.SiteHeader.a1}</AppLink>
           <AppLink href="/privacy-policy" className="inline-flex min-h-8 items-center hover:text-pine">
             {txt.AppLink1}</AppLink>
           <AppLink href="/terms-of-service" className="inline-flex min-h-8 items-center hover:text-pine">

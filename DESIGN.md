@@ -223,7 +223,7 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 - On every page but the home, above the page title: Home, the section, the page. It follows the site's structure, not the visitor's clicks; the page itself comes last, in ink, and is not a link. On phones it is one link back up to the page above.
 
 ### Footer
-- The logo, the copyright line ("© 2026 Community Hub. Community Hub Inc, Oberlin, Ohio.") and the Privacy Policy and Terms of Service links, in one row on a wide screen. It no longer repeats the menu (John and Madeleine, 2026-12-03: "very redundant to the menu"); every page is one click away in the header.
+- The logo, the copyright line ("© 2026 Community Hub. Community Hub Inc, Oberlin, Ohio."), **Contact us** (pine, semibold; the owner's choice of 2026-12-06, so every page ends with a way to get in touch) and the Privacy Policy and Terms of Service links, in one row on a wide screen. It no longer repeats the menu (John and Madeleine, 2026-12-03: "very redundant to the menu"); every page is one click away in the header.
 
 ### The editor (editor.communityhb.tech)
 - It is the site itself: the same pages, header and footer, so an editor sees what they are changing and how it will look. The only additions are a pine bar pinned to the bottom of the screen (an **Edit text / Browse** switch, a one-line hint, a link to **Pictures, lists and history**, sign out) and, in Edit text, a dashed leaf outline with a lime tint on whatever the pointer is over. Clicking it opens a white card above the bar with the wording, **Save**, **Cancel** and **Use the original wording**.

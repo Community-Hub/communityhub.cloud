@@ -285,16 +285,17 @@ test.describe("finding your way", () => {
     expect(await nav.locator(".site-nav-item[data-active]").evaluateAll((els) => els.map((el) => el.textContent?.trim()))).toEqual(["Home"]);
   });
 
-  // John and Madeleine, 3 Dec 2026: the footer repeated the menu; now the logo, the copyright line and the legal pages.
-  test("the footer is the logo, the copyright line and the legal pages", async ({ page }) => {
+  // John and Madeleine, 3 Dec 2026: the footer repeated the menu; now the logo, the copyright line, Contact us (the
+  // owner's choice, 6 Dec) and the legal pages.
+  test("the footer is the logo, the copyright line, Contact us and the legal pages", async ({ page }) => {
     await page.goto("/about");
     await ready(page);
     const footer = page.locator("footer");
-    await expect(footer.getByRole("navigation", { name: "Footer" })).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/contact");
     await expect(footer).toContainText("© 2026 Community Hub");
     await expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
     await expect(footer.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms-of-service");
-    await expect(footer.getByRole("link")).toHaveCount(3);
+    await expect(footer.getByRole("link")).toHaveCount(4);
   });
 
   // John and Madeleine, 3 Dec 2026: no booking form ("it could just be Send us a message"); old links still work.
