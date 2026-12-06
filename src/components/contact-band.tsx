@@ -1,7 +1,6 @@
 import { AppLink } from "@/components/app-link";
 import { copy } from "@/lib/copy";
-import { ArrowRight } from "lucide-react";
-import { BRING_HREF, DEMO_HREF } from "@/lib/links";
+import { BRING_HREF } from "@/lib/links";
 import { site } from "@/lib/site";
 import { txt } from "@/lib/page-text/contactBand";
 
@@ -23,8 +22,8 @@ export const DOWNTOWN_CHALK_WALK: BackCoverPhoto = {
 };
 
 /**
- * The closing page on every page, the back cover to the film on the home: a full-bleed photo of a town with
- * Bring Dashboard to Your Community, Contact us and Book a demo. A page that already shows the default photo
+ * The closing page on every page but the product pages, the back cover to the film on the home: a full-bleed photo of a
+ * town with Bring Dashboard to Your Community, Contact us and the implementation guide. A page that already shows the default photo
  * passes another, so no picture appears twice on one page.
  */
 export function ContactBand({ photo = OBERLIN_AERIAL }: { photo?: BackCoverPhoto }) {
@@ -49,26 +48,16 @@ export function ContactBand({ photo = OBERLIN_AERIAL }: { photo?: BackCoverPhoto
           </h2>
           <p className="mt-4 text-xl font-semibold text-lime">{t.p1}</p>
           <p className="mt-3 max-w-xl t-body text-white/85">{t.p2}</p>
+          {/* Two actions only (John and Madeleine, 3 Dec 2026: "it could just be Contact us and then Read the implementation
+              guide side by side"); the address is on the Contact page, so the "Or write to" line went too. */}
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <AppLink href={site.contactHref} className="btn-primary">
               {t.a1}
             </AppLink>
-            <AppLink href={DEMO_HREF} className="btn-on-dark">
-              {copy.siteHeader.SiteHeader.a2}
+            <AppLink href={BRING_HREF} className="btn-on-dark">
+              {copy.home.Contact.AppLink1}
             </AppLink>
           </div>
-          <p className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem] text-white/80">
-            <AppLink href={BRING_HREF} className="inline-flex items-center gap-1.5 font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
-              {copy.home.Contact.AppLink1}
-              <ArrowRight className="size-4" aria-hidden />
-            </AppLink>
-            <span>
-              {txt.span1}{" "}
-              <a href={site.mailtoHref} className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
-                {site.contactEmail}
-              </a>
-            </span>
-          </p>
         </div>
       </div>
     </section>

@@ -1,8 +1,6 @@
 // One place for every shared destination so a label never points two ways.
 export const WHO_HREF = "/communities";
 export const PRICING_HREF = "/pricing";
-/** The contact page opened on its Book a demo form. */
-export const DEMO_HREF = "/contact?mode=demo";
 /** Contact us with a subject that names what is being quoted, e.g. "Quote: Data bundle". */
 export const quoteHref = (what: string) => `/contact?topic=${encodeURIComponent(`Quote: ${what}`)}`;
 export const BRING_HREF = "/bring-dashboard-to-your-community";

@@ -25,10 +25,12 @@ test.describe("home", () => {
     await expect(hero.getByRole("heading", { level: 1 })).toContainText("act locally");
     await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.getByRole("button", { name: /film/i })).toBeVisible();
-    // Both are still one step away: Contact us in the menu, and both on the closing page.
+    // Contact us is one step away: in the menu, and on the closing page beside the implementation guide (John and
+    // Madeleine, 3 Dec 2026: no Book a demo, no "or write to" line).
     const closing = page.locator("#contact");
     await expect(closing.getByRole("link", { name: "Contact us" }).first()).toHaveAttribute("href", "/contact");
-    await expect(closing.getByRole("link", { name: "Book a demo" }).first()).toHaveAttribute("href", /\/contact\?mode=demo/);
+    await expect(closing.getByRole("link", { name: "Read the implementation guide" })).toHaveAttribute("href", "/bring-dashboard-to-your-community");
+    await expect(closing.getByRole("link")).toHaveCount(2);
   });
 
   test("reads like a presentation: every page is present, in order, one screen each, with no side dots", async ({ page }) => {
@@ -283,14 +285,27 @@ test.describe("finding your way", () => {
     expect(await nav.locator(".site-nav-item[data-active]").evaluateAll((els) => els.map((el) => el.textContent?.trim()))).toEqual(["Home"]);
   });
 
-  test("the footer has the menu's sections, heading for heading", async ({ page }) => {
+  // John and Madeleine, 3 Dec 2026: the footer repeated the menu; now the logo, the copyright line and the legal pages.
+  test("the footer is the logo, the copyright line and the legal pages", async ({ page }) => {
     await page.goto("/about");
     await ready(page);
-    const footer = page.getByRole("navigation", { name: "Footer" });
-    const headings = await footer.locator("p.eyebrow").evaluateAll((els) => els.map((el) => el.textContent?.trim()));
-    expect(headings).toEqual(["Products", "Implementations", "Bring Dashboard to Your Community", "Resources", "About Us"]);
-    await expect(footer.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing");
-    await expect(footer.getByRole("link", { name: "Story of the Dashboard" })).toHaveAttribute("href", "/story");
+    const footer = page.locator("footer");
+    await expect(footer.getByRole("navigation", { name: "Footer" })).toHaveCount(0);
+    await expect(footer).toContainText("© 2026 Community Hub");
+    await expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    await expect(footer.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms-of-service");
+    await expect(footer.getByRole("link")).toHaveCount(3);
+  });
+
+  // John and Madeleine, 3 Dec 2026: no booking form ("it could just be Send us a message"); old links still work.
+  test("the contact page has one message form, and an old Book a demo link starts a demo request", async ({ page }) => {
+    await page.goto("/contact?mode=demo");
+    await ready(page);
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(page.getByText("How would you like to meet?")).toHaveCount(0);
+    await expect(page.getByLabel("Message")).toHaveValue("I would like a demo of Community Hub.");
+    await expect(page).toHaveTitle("Contact us — Community Hub");
+    expect(await page.locator("body").innerText()).not.toMatch(/book a demo/i);
   });
 
   test("What it changed is on Research, not the home", async ({ page }) => {
@@ -521,14 +536,14 @@ test.describe("phone", () => {
     expect(photo!.width, "the example keeps the screen's width").toBeGreaterThan(300);
   });
 
-  test("the menu opens full screen with Contact us and Book a demo", async ({ page }) => {
+  test("the menu opens full screen with Contact us", async ({ page }) => {
     await page.goto("/");
     await ready(page);
     await page.getByRole("button", { name: "Open menu" }).click();
     const menu = page.locator("#mobile-menu");
     await expect(menu).toBeVisible();
     await expect(menu.getByRole("link", { name: "Contact us" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Book a demo" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Book a demo" })).toHaveCount(0);
     await expect(menu.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await menu.getByRole("button", { name: "Bring Dashboard to Your Community" }).click();
     await expect(menu.getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/pricing");

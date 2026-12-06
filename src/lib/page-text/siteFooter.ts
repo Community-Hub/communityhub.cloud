@@ -3,8 +3,6 @@
 import { registerText } from "./register";
 
 export const txt = registerText("siteFooter", "Footer (every page)", {
-  title1: "Products",
-  label1: "All products",
   p1: "Community Hub Inc, Oberlin, Ohio.",
   AppLink1: "Privacy Policy",
   AppLink2: "Terms of Service",

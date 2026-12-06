@@ -8,7 +8,6 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   type SelectHTMLAttributes,
@@ -17,25 +16,6 @@ import { ArrowRight, Check, ChevronDown, CircleAlert, Copy } from "lucide-react"
 import { AppLink } from "@/components/app-link";
 import { SiteFooter } from "@/components/site-footer";
 import { contactContent } from "@/lib/contact-content";
-import {
-  addDays,
-  checkDemo,
-  DEMO_FIELDS,
-  DEMO_INTERESTS,
-  DEMO_MAX_DAYS_AHEAD,
-  DEMO_MEETINGS,
-  DEMO_WINDOWS,
-  demoSubject,
-  demoText,
-  formatDay,
-  isTimeZone,
-  isWeekend,
-  readDemo,
-  todayIn,
-  weekdayName,
-  type DemoField,
-  type DemoInput,
-} from "@/lib/contact/demo";
 import {
   checkContact,
   CONTACT_FIELDS,
@@ -56,21 +36,20 @@ import { BRING_HREF, PRICING_HREF } from "@/lib/links";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-type Mode = "message" | "demo";
-const MODES: readonly Mode[] = ["message", "demo"];
 type ContactSearch = { mode?: "demo"; topic?: string; message?: string };
 
 export const Route = createFileRoute("/contact")({
-  // /contact?mode=demo opens the booking form. A link can also choose the topic and start the message:
+  // /contact?mode=demo (the old "Book a demo" links) opens the message form, started with a demo request. A link can
+  // also choose the topic and start the message:
   // /contact?topic=Pricing&message=… (the live site's links) or /contact?topic=Quote%3A%20Data%20bundle (quoteHref in src/lib/links.ts).
   validateSearch: (search: Record<string, unknown>): ContactSearch => ({
     ...(search.mode === "demo" ? { mode: "demo" as const } : {}),
     ...(typeof search.topic === "string" && search.topic.trim() && search.topic.length <= 200 ? { topic: search.topic.trim() } : {}),
     ...(typeof search.message === "string" && search.message.length <= 600 ? { message: search.message } : {}),
   }),
-  head: ({ match }) => ({
+  head: () => ({
     meta: [
-      { title: `${match.search.mode === "demo" ? contactContent.modes.demo : contactContent.title} — Community Hub` },
+      { title: `${contactContent.title} — Community Hub` },
       { name: "description", content: copy.siteFooter.FooterChapter.p2 },
     ],
   }),
@@ -84,7 +63,9 @@ function quoteRequest(what: string): string {
 }
 
 /** Where the message form starts: a listed topic is chosen, "Quote: …" asks about pricing, and any other topic starts the message. */
-function prefill({ topic = "", message = "" }: ContactSearch): Partial<ContactInput> {
+function prefill({ mode, topic = "", message = "" }: ContactSearch): Partial<ContactInput> {
+  // No booking form since John and Madeleine's review (3 Dec 2026): an old "Book a demo" link starts a message instead.
+  if (mode === "demo" && !topic && !message) return { message: contactContent.demoMessage };
   if (!topic || isContactTopic(topic)) return { topic, message };
   const quote = /^quote:\s*(.+)$/i.exec(topic)?.[1]?.trim();
   if (quote) return { topic: "Pricing", message: message || quoteRequest(quote) };
@@ -105,13 +86,6 @@ const SMALL_BUTTON = "btn-secondary min-h-11! gap-1.5! px-4! text-[0.9375rem]!";
 
 function Contact() {
   const search = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const mode: Mode = search.mode === "demo" ? "demo" : "message";
-  // The address follows the form, so Back, a shared link and the "Book a demo" links elsewhere all agree with it.
-  const setMode = (next: Mode) => {
-    if (next === mode) return;
-    void navigate({ search: (prev) => ({ ...prev, mode: next === "demo" ? "demo" : undefined }), replace: true, resetScroll: false });
-  };
   // The reCAPTCHA site key, or "" when reCAPTCHA is off (src/lib/contact/recaptcha-key.ts).
   const recaptchaKey = RootRoute.useLoaderData({ select: (d) => d?.recaptchaKey ?? "" });
   const t = contactContent;
@@ -128,7 +102,7 @@ function Contact() {
             </div>
 
             <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <ContactCard mode={mode} onMode={setMode} initial={prefill(search)} recaptchaKey={recaptchaKey} />
+              <ContactCard initial={prefill(search)} recaptchaKey={recaptchaKey} />
             </div>
 
             <aside aria-label={t.otherWays} className="min-w-0 lg:col-start-1 lg:row-start-2">
@@ -180,23 +154,12 @@ const NOBODY: Sender = { name: "", email: "", organization: "" };
 const isSenderField = (field: string): field is keyof Sender => field === "name" || field === "email" || field === "organization";
 
 /**
- * The white card: the switch between the two forms, then the chosen form. Both stay mounted, so nothing typed is lost.
+ * The white card with the message form. (The "Book a demo" booking form beside it was removed after John and Madeleine's
+ * review of 3 Dec 2026: "it could just be Send us a message"; John does not want visitors to book his time.)
  * With reCAPTCHA on, Google's script is loaded the first time the visitor starts using the card (focus or a click, not a
  * finger scrolling past it), not before.
  */
-function ContactCard({
-  mode,
-  onMode,
-  initial,
-  recaptchaKey,
-}: {
-  mode: Mode;
-  onMode: (next: Mode) => void;
-  initial: Partial<ContactInput>;
-  recaptchaKey: string;
-}) {
-  const base = useId();
-  // Name, email and organization carry over from one form to the other.
+function ContactCard({ initial, recaptchaKey }: { initial: Partial<ContactInput>; recaptchaKey: string }) {
   const [sender, setSender] = useState<Sender>(NOBODY);
   const recaptchaStarted = useRef(false);
   const startRecaptcha = () => {
@@ -207,57 +170,7 @@ function ContactCard({
   };
   return (
     <div className={CARD} onFocusCapture={startRecaptcha} onClickCapture={startRecaptcha}>
-      <ModeSwitch base={base} mode={mode} onMode={onMode} />
-      {MODES.map((m) => (
-        <div key={m} role="tabpanel" id={`${base}-${m}`} aria-labelledby={`${base}-${m}-tab`} hidden={m !== mode} className="mt-8">
-          {m === "message" ? (
-            <MessageForm sender={sender} onSender={setSender} initial={initial} recaptchaKey={recaptchaKey} />
-          ) : (
-            <DemoForm sender={sender} onSender={setSender} recaptchaKey={recaptchaKey} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** "Send a message" | "Book a demo", as ARIA tabs: arrows, Home and End switch; only the chosen tab is in the tab order. */
-function ModeSwitch({ base, mode, onMode }: { base: string; mode: Mode; onMode: (next: Mode) => void }) {
-  const m = contactContent.modes;
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const at = MODES.indexOf(mode);
-    const moves: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: MODES.length - 1 };
-    const to = moves[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    const next = MODES[(to + MODES.length) % MODES.length];
-    onMode(next);
-    document.getElementById(`${base}-${next}-tab`)?.focus();
-  };
-  return (
-    <div role="tablist" aria-label={m.label} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-1 rounded-full bg-field p-1">
-      {MODES.map((id) => {
-        const on = id === mode;
-        return (
-          <button
-            key={id}
-            id={`${base}-${id}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            aria-controls={`${base}-${id}`}
-            tabIndex={on ? 0 : -1}
-            onClick={() => onMode(id)}
-            className={cn(
-              "min-h-11 rounded-full px-3 text-[0.9375rem] font-semibold transition-[color,background-color,box-shadow] duration-200 focus-visible:outline-offset-0 motion-reduce:transition-none",
-              on ? "bg-paper text-pine shadow-[0_1px_3px_rgb(18_58_41/0.16),0_0_0_1px_rgb(18_58_41/0.05)]" : "text-ink/70 hover:text-pine",
-            )}
-          >
-            {id === "message" ? m.message : m.demo}
-          </button>
-        );
-      })}
+      <MessageForm sender={sender} onSender={setSender} initial={initial} recaptchaKey={recaptchaKey} />
     </div>
   );
 }
@@ -480,254 +393,7 @@ function MessageForm({
   );
 }
 
-type DemoOwn = Omit<DemoInput, keyof Sender>;
-const NO_DEMO: DemoOwn = { date: "", window: "", timeZone: "", meeting: "video", phone: "", interest: "", notes: "", website: "" };
-
-/** The visitor's time zone, or UTC when the browser does not say. */
-function localTimeZone(): string {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return zone && isTimeZone(zone) ? zone : "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-/** Every time zone this browser knows, including the visitor's own and UTC. */
-function timeZones(here: string): string[] {
-  let all: string[] = [];
-  try {
-    all = Intl.supportedValuesOf("timeZone");
-  } catch {
-    // An older browser: the visitor's zone and UTC.
-  }
-  const list = all.includes(here) ? [...all] : [here, ...all];
-  if (!list.includes("UTC")) list.push("UTC");
-  return list;
-}
-
-const describedBy = (...ids: (string | false | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
-
-function DemoForm({ sender, onSender, recaptchaKey }: { sender: Sender; onSender: (next: Sender) => void; recaptchaKey: string }) {
-  const t = contactContent.demo;
-  const f = contactContent.form;
-  const base = useId();
-  const id = (field: keyof DemoInput) => `${base}-${field}`;
-  const [own, setOwn] = useState<DemoOwn>(NO_DEMO);
-  const [zones, setZones] = useState<string[]>([]);
-  const values: DemoInput = { ...sender, ...own };
-  const form = useSender<DemoField, DemoInput>(base, DEMO_FIELDS, sender, () => checkDemo(readDemo(values)), {
-    siteKey: recaptchaKey,
-    action: RECAPTCHA_ACTIONS.demo,
-  });
-
-  // The visitor's time zone is only known in the browser, so it is filled in once the page has loaded.
-  useEffect(() => {
-    const here = localTimeZone();
-    setZones(timeZones(here));
-    setOwn((o) => (o.timeZone ? o : { ...o, timeZone: here }));
-  }, []);
-
-  const set: OnField = (field) => (event) => {
-    const value = event.target.value;
-    const next: DemoInput = { ...values, [field]: value };
-    if (isSenderField(field)) onSender({ name: next.name, email: next.email, organization: next.organization });
-    else setOwn((o) => ({ ...o, [field]: value }));
-    if (field === "website") return;
-    // How to meet decides whether a phone number is needed; the time zone decides which day is tomorrow.
-    const related: DemoField[] = field === "meeting" ? ["meeting", "phone"] : field === "timeZone" ? ["timeZone", "date"] : [field as DemoField];
-    form.changed(related, () => checkDemo(readDemo(next)));
-  };
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const input = readDemo(values);
-    await form.send(checkDemo(input), { kind: "demo", ...input }, input);
-  }
-
-  if (form.status.kind === "sent") {
-    const sent = form.status.as;
-    const s = contactContent.demoSent;
-    const label = t.windows[DEMO_WINDOWS.findIndex((w) => w.id === sent.window)];
-    const thisYear = sent.date.startsWith(String(new Date().getFullYear()));
-    return (
-      <SentNote
-        headingRef={form.resultRef}
-        heading={fill(s.heading, { name: sent.name })}
-        again={s.again}
-        onAgain={() => {
-          setOwn((o) => ({ ...NO_DEMO, timeZone: o.timeZone }));
-          form.again("date");
-        }}
-      >
-        {fill(s.body, {
-          day: formatDay(sent.date, !thisYear),
-          time: label ? `${label.name}, ${label.hours}` : sent.window,
-          email: <strong className="font-semibold break-words text-ink">{sent.email}</strong>,
-        })}
-      </SentNote>
-    );
-  }
-
-  const today = own.timeZone && isTimeZone(own.timeZone) ? todayIn(own.timeZone) : "";
-  const weekend = own.date && isWeekend(own.date) ? weekdayName(own.date) : "";
-  const sending = form.status.kind === "sending";
-  const n = contactContent.demoNotSent;
-  const input = readDemo(values);
-  return (
-    <>
-      {(form.status.kind === "busy" || form.status.kind === "unavailable") && (
-        <NotSent
-          headingRef={form.resultRef}
-          heading={form.status.kind === "busy" ? n.busyHeading : n.heading}
-          body={n.body}
-          subject={demoSubject(input)}
-          text={demoText(input)}
-          copyLabels={{ label: n.copyRequest, done: n.requestCopied, announce: n.requestCopiedAnnouncement }}
-        />
-      )}
-      <form noValidate method="post" onSubmit={submit} aria-busy={sending} className="grid gap-6">
-        <p className="t-body text-ink/80">{t.intro}</p>
-        <SenderRow id={id} sender={sender} errors={form.errors} describe={form.describe} onChange={set} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Field id={id("organization")} label={f.organization} hint={f.optional} error={form.errors.organization}>
-            <input
-              id={id("organization")}
-              name="organization"
-              autoComplete="organization"
-              value={sender.organization}
-              onChange={set("organization")}
-              aria-invalid={!!form.errors.organization}
-              aria-describedby={form.describe("organization")}
-              className={cn(FIELD, "h-12")}
-            />
-          </Field>
-          <Field id={id("phone")} label={t.phone} hint={t.phoneHint} error={form.errors.phone}>
-            <input
-              id={id("phone")}
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              inputMode="tel"
-              value={own.phone}
-              onChange={set("phone")}
-              aria-required={own.meeting === "phone" ? "true" : undefined}
-              aria-invalid={!!form.errors.phone}
-              aria-describedby={form.describe("phone")}
-              className={cn(FIELD, "h-12")}
-            />
-          </Field>
-        </div>
-
-        <div className="grid gap-6 border-t border-line pt-6">
-          <Field id={id("interest")} label={t.interest} hint={f.optional} error={form.errors.interest}>
-            <Select
-              id={id("interest")}
-              name="interest"
-              value={own.interest}
-              onChange={set("interest")}
-              placeholder={t.chooseInterest}
-              options={DEMO_INTERESTS.map((value, i) => [value, t.interestLabels[i] || value] as const)}
-              aria-invalid={!!form.errors.interest}
-              aria-describedby={form.describe("interest")}
-            />
-          </Field>
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Field id={id("date")} label={t.day} error={form.errors.date} note={weekend && fill(t.weekend, { weekday: weekend })}>
-              <input
-                id={id("date")}
-                name="date"
-                type="date"
-                min={today ? addDays(today, 1) : undefined}
-                max={today ? addDays(today, DEMO_MAX_DAYS_AHEAD) : undefined}
-                value={own.date}
-                onChange={set("date")}
-                aria-required="true"
-                aria-invalid={!!form.errors.date}
-                aria-describedby={describedBy(form.describe("date"), weekend && `${id("date")}-note`)}
-                className={cn(FIELD, "h-12 text-left [&::-webkit-date-and-time-value]:text-left")}
-              />
-            </Field>
-            <Field id={id("window")} label={t.time} error={form.errors.window}>
-              <Select
-                id={id("window")}
-                name="window"
-                value={own.window}
-                onChange={set("window")}
-                placeholder={t.chooseTime}
-                options={DEMO_WINDOWS.map((w, i) => [w.id, t.windows[i] ? `${t.windows[i].name} (${t.windows[i].hours})` : w.name] as const)}
-                aria-required="true"
-                aria-invalid={!!form.errors.window}
-                aria-describedby={form.describe("window")}
-              />
-            </Field>
-          </div>
-          {/* Filled in once the page has loaded; the space is kept so nothing below moves. */}
-          <div className="-mt-2 min-h-10">
-            {zones.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <label htmlFor={id("timeZone")} className="text-sm font-semibold text-ink">
-                  {t.timeZone}
-                </label>
-                <Select
-                  id={id("timeZone")}
-                  name="timeZone"
-                  value={own.timeZone}
-                  onChange={set("timeZone")}
-                  options={zones.map((zone) => [zone, zone.replace(/_/g, " ")] as const)}
-                  aria-invalid={!!form.errors.timeZone}
-                  aria-describedby={form.describe("timeZone")}
-                  wrapClassName="min-w-0 max-w-full max-sm:w-full"
-                  className="h-10 w-auto max-w-full rounded-lg pr-10 pl-3 text-[0.9375rem] max-sm:h-12 max-sm:w-full max-sm:rounded-xl max-sm:px-4 max-sm:text-base"
-                />
-                <ErrorText id={id("timeZone")} error={form.errors.timeZone} className="mt-0 w-full" />
-              </div>
-            )}
-          </div>
-          <fieldset className="min-w-0" aria-describedby={form.describe("meeting")}>
-            <legend className="text-sm font-semibold text-ink">{t.meeting}</legend>
-            <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-              {DEMO_MEETINGS.map((m, i) => (
-                <label
-                  key={m.id}
-                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-ink/50 bg-white px-4 py-2.5 text-base text-ink transition-colors duration-150 hover:border-ink/70 has-checked:border-leaf has-checked:bg-lime-pale has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-leaf motion-reduce:transition-none"
-                >
-                  <input
-                    id={i === 0 ? id("meeting") : undefined}
-                    type="radio"
-                    name="meeting"
-                    value={m.id}
-                    checked={own.meeting === m.id}
-                    onChange={set("meeting")}
-                    className="size-4.5 shrink-0 accent-leaf focus-visible:outline-none"
-                  />
-                  {t.meetingLabels[i] || m.name}
-                </label>
-              ))}
-            </div>
-            <ErrorText id={id("meeting")} error={form.errors.meeting} />
-          </fieldset>
-          <Field id={id("notes")} label={t.notes} hint={f.optional} error={form.errors.notes}>
-            <textarea
-              id={id("notes")}
-              name="notes"
-              rows={4}
-              value={own.notes}
-              onChange={set("notes")}
-              aria-invalid={!!form.errors.notes}
-              aria-describedby={form.describe("notes")}
-              className={cn(FIELD, "min-h-28 resize-y py-3 leading-relaxed")}
-            />
-          </Field>
-        </div>
-        <HiddenField id={id("website")} value={own.website} onChange={set("website")} />
-        <SubmitRow sending={sending} label={t.send} sendingLabel={t.sending} recaptcha={!!recaptchaKey} />
-      </form>
-    </>
-  );
-}
-
-/** Name and email, side by side from small tablets up. Shared by both forms. */
+/** Name and email, side by side from small tablets up. */
 function SenderRow({
   id,
   sender,

@@ -1,5 +1,5 @@
-// The words on /contact. The message form is the live site's contact page (November 2026); "Book a demo" was added
-// for the redesign. Read them when rendering (`contactContent.title`), never copy them into a module-level constant,
+// The words on /contact. The message form is the live site's contact page (November 2026); the "Book a demo" form added
+// for the redesign was removed after the 3 Dec 2026 review. Read them when rendering (`contactContent.title`), never copy them into a module-level constant,
 // or an edit would not reach the page. The lede and the search description are the site-wide sentence in
 // copy.siteFooter.FooterChapter.p2, as on the live site; the address shown comes from `site.contactEmail`.
 // Words in {braces} are filled in by the page: keep them when editing.
@@ -19,12 +19,8 @@ export const contactContent = {
   image: "/assets/live-contact-workshop.jpg",
   alt: "Community Hub workshop with community partners in front of a dashboard display",
 
-  /** The switch at the top of the form. `label` is read aloud. */
-  modes: {
-    label: "Send a message or book a demo",
-    message: "Send a message",
-    demo: "Book a demo",
-  },
+  /** Starts the message when a visitor arrives by an old "Book a demo" link (/contact?mode=demo). */
+  demoMessage: "I would like a demo of Community Hub.",
 
   form: {
     name: "Name",
@@ -68,54 +64,5 @@ export const contactContent = {
     messageCopied: "Copied",
     /** Read aloud when the message has been copied. */
     messageCopiedAnnouncement: "Message copied",
-  },
-
-  demo: {
-    intro: "Choose a day and time that suit you. We’ll reply by email to confirm.",
-    phone: "Phone",
-    phoneHint: "(needed for a phone call)",
-    interest: "Interested in",
-    chooseInterest: "Choose one",
-    /** What visitors see for each choice, in the order of DEMO_INTERESTS (src/lib/contact/demo.ts). The form always sends the fixed value. */
-    interestLabels: [
-      "The whole platform",
-      "Engage: Digital Signage, Phone App, Web Embeddables",
-      "Educate: Building Dashboard, Citywide Dashboard, Data Hub, Stories",
-      "Motivate and Empower: Community Calendar, Community Voices",
-    ],
-    day: "Preferred day",
-    /** Under the day when it falls on a weekend. */
-    weekend: "That’s a {weekday}. We may suggest a weekday instead.",
-    time: "Preferred time",
-    chooseTime: "Choose a time",
-    /** In the order of DEMO_WINDOWS (src/lib/contact/demo.ts), which holds the hours sent in the email. */
-    windows: [
-      { name: "Morning", hours: "9 am–noon" },
-      { name: "Midday", hours: "noon–2 pm" },
-      { name: "Afternoon", hours: "2–5 pm" },
-    ],
-    timeZone: "Time zone",
-    meeting: "How would you like to meet?",
-    /** In the order of DEMO_MEETINGS (src/lib/contact/demo.ts). */
-    meetingLabels: ["Video call", "Phone call", "In person in Oberlin"],
-    notes: "Notes",
-    send: "Send request",
-    sending: "Sending…",
-  },
-
-  demoSent: {
-    heading: "Thank you, {name}.",
-    body: "Your request for {day} ({time}) is on its way. We’ll reply to {email} to confirm.",
-    again: "Book another demo",
-  },
-
-  demoNotSent: {
-    busyHeading: "Several requests were sent from here in the last few minutes.",
-    heading: "We couldn’t send your request from the website.",
-    body: "Your request is still below. Send it to {address} from your own email:",
-    copyRequest: "Copy request",
-    requestCopied: "Copied",
-    /** Read aloud when the request has been copied. */
-    requestCopiedAnnouncement: "Request copied",
   },
 };

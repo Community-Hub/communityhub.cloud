@@ -98,8 +98,8 @@ export function HeroFilm() {
             <span className="text-lime">{hero.span2}</span>
           </h1>
           <p className="home-hero-line">{t.p1}</p>
-          {/* No Contact us or Book a demo here (John, 19 Nov 2026: "that's a cut from the first page"); both are on the
-              closing page, and Contact us is in the menu. */}
+          {/* No Contact us here (John, 19 Nov 2026: "that's a cut from the first page"); it is on the closing page and in
+              the menu. */}
         </div>
         <button type="button" onClick={toggle} aria-label={label} title={label} className="home-film-toggle">
           {playing ? <Pause className="size-4.5" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-4.5 translate-x-px" fill="currentColor" strokeWidth={0} aria-hidden />}

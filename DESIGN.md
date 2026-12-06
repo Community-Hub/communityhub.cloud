@@ -213,17 +213,17 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 - **Links:** leaf, 600, underline at 45% that goes solid on hover, often with a trailing arrow.
 
 ### Header and navigation
-- The menu agreed in the 2026-11-19 review, in this order: Home, Products, Implementations, Bring Dashboard to Your Community (Communities, Implementation guide, Pricing), Resources (Teacher toolkit), About Us (Our mission, Our team, Story of the Dashboard, Research), Contact us. Pricing is not a top-level item. One list (`pc.siteHeader.NAV`, read through `src/lib/site-map.ts`) drives the header, the breadcrumbs and the footer, so they cannot disagree.
+- The menu agreed in the 2026-11-19 review, in this order: Home, Products, Implementations, Bring Dashboard to Your Community (Communities, Implementation guide, Pricing), Resources (Teacher toolkit), About Us (Our mission, Our team, Story of the Dashboard, Research), Contact us. Pricing is not a top-level item. One list (`pc.siteHeader.NAV`, read through `src/lib/site-map.ts`) drives the header and the breadcrumbs, so they cannot disagree.
 - **You are here:** the section the page belongs to is pine, bold, and carries a 3px pine bar on the header's bottom edge. Never bold alone.
 - Items with a submenu carry a caret and open on click (also on hover with a mouse), close on Escape, on a click elsewhere and when the page changes. Two levels at most.
 - Products opens a full-width panel: every product with its icon, name and one-line description, in one list with no group headings.
-- Below 1100px: a full-screen sheet with large rows, Home first, sections expanding in place, Contact us and Book a demo pinned at the bottom with the email address.
+- Below 1100px: a full-screen sheet with large rows, Home first, sections expanding in place, Contact us pinned at the bottom with the email address.
 
 ### Breadcrumbs
 - On every page but the home, above the page title: Home, the section, the page. It follows the site's structure, not the visitor's clicks; the page itself comes last, in ink, and is not a link. On phones it is one link back up to the page above.
 
 ### Footer
-- Product columns, then one column per menu item that has a submenu, with the same names and order as the menu.
+- The logo, the copyright line ("© 2026 Community Hub. Community Hub Inc, Oberlin, Ohio.") and the Privacy Policy and Terms of Service links, in one row on a wide screen. It no longer repeats the menu (John and Madeleine, 2026-12-03: "very redundant to the menu"); every page is one click away in the header.
 
 ### The editor (editor.communityhb.tech)
 - It is the site itself: the same pages, header and footer, so an editor sees what they are changing and how it will look. The only additions are a pine bar pinned to the bottom of the screen (an **Edit text / Browse** switch, a one-line hint, a link to **Pictures, lists and history**, sign out) and, in Edit text, a dashed leaf outline with a lime tint on whatever the pointer is over. Clicking it opens a white card above the bar with the wording, **Save**, **Cancel** and **Use the original wording**.
@@ -248,13 +248,13 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 - The product family's icons overlap with the Community Hub mark on top in the middle, and assemble outward from it (mark, then each pair) every time the row comes into view.
 
 ### Contact panel
-- A pine panel: "Bring Dashboard to Your Community", the lime line "Community engagement is community building.", Contact us, the implementation guide, the email address and the workshop photo. Ends every page except the product pages.
+- A pine panel: "Bring Dashboard to Your Community", the lime line "Community engagement is community building.", then two buttons side by side, Contact us and Read the implementation guide, and the photo. No Book a demo and no email line (John and Madeleine, 2026-12-03). Ends every page except the product pages. The place pages' closing panel has Contact us beside a link of its own.
 
 ### Inputs
 - White, 3rem tall, 0.75rem radius, ink 50% border (visible at 3:1), leaf focus ring; errors in #b42318 under the field, wired with aria-describedby.
 
-### Contact and booking
-- One form card with a two-option switch, "Send a message | Book a demo" (`/contact?mode=demo` opens the second). Bookings ask for a day (from tomorrow), a time window, the visitor's time zone and how to meet. Both deliver to `site.formInbox`; bookings attach a calendar file. "Book a demo" sits beside Contact us in the contact panel and the phone menu, always as the secondary button (not on product pages since 2026-12-03).
+### Contact
+- One white card with the message form (name, email, organization, topic, message) that delivers to `site.formInbox`. The "Book a demo" booking form (day, time window, time zone, how to meet) was removed after John and Madeleine's review of 2026-12-03 ("it could just be Send us a message"; John does not want visitors to book his time). `/contact?mode=demo`, the old Book a demo address, opens the message form started with "I would like a demo of Community Hub." The server still accepts a demo request (`src/lib/contact/demo.ts`) so an old open page can send one. Booking from John's real calendar would need access to it.
 
 ### Implementations
 - The index groups the five places under their audiences, each a photo card with its kind beside its name, "Read the story" and the live link. A place page has its breadcrumb (Home, Implementations, the place), the name and kind, a Story / Live tab pair (`?view=live`), the story with its quote and photos, previous and next places, then the contact panel. The implementation guide is a reading page: a sticky contents list, a ~73-character measure and full-width figures.
