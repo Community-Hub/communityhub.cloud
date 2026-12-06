@@ -115,6 +115,76 @@ test.describe("home", () => {
   });
 });
 
+// Madeleine, 3 Dec 2026: landing on Engage and scrolling should walk through its products before Educate.
+test.describe("home sections scroll through their products", () => {
+  const selected = (page: Page, id: string) => page.locator(`#${id} [role=tab][aria-selected=true]`);
+  const onScreen = (page: Page, id: string) =>
+    page.evaluate((id) => Math.abs(document.getElementById(id)!.getBoundingClientRect().top - 64) < 10, id);
+
+  test("a wheel stroke shows the next product, and after the last one the page moves on", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => document.getElementById("engage")!.scrollIntoView({ block: "start" }));
+    await expect.poll(() => onScreen(page, "engage")).toBe(true);
+    await expect(selected(page, "engage")).toHaveText("Digital Signage");
+    // One full stroke at a time (a short synthetic stroke cannot leave a snapped section in Chrome at all), and only
+    // once the page is at rest, as a person's would be: a stroke while the page still moves is the page's.
+    await page.mouse.move(300, 500);
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, 1000);
+    await expect(selected(page, "engage")).toHaveText("Phone App");
+    await expect.poll(() => onScreen(page, "engage")).toBe(true);
+    // Over the live example too: its clear layer keeps the wheel for the page until the example is clicked.
+    await page.mouse.move(1000, 520);
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, 1000);
+    await expect(selected(page, "engage")).toHaveText("Web Embeddables");
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, 1000);
+    await expect.poll(() => onScreen(page, "educate")).toBe(true);
+    await expect(selected(page, "educate")).toHaveText("Building Dashboard");
+    // Back up: Engage is entered on its last product and walks back.
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, -1000);
+    await expect.poll(() => onScreen(page, "engage")).toBe(true);
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, -1000);
+    await expect(selected(page, "engage")).toHaveText("Phone App");
+  });
+
+  test("a section reached by scrolling down starts at its first product", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => document.getElementById("engage")!.scrollIntoView({ block: "start" }));
+    await page.locator("#engage [role=tab]", { hasText: "Web Embeddables" }).click();
+    await page.evaluate(() => document.getElementById("platform")!.scrollIntoView({ block: "start" }));
+    await page.waitForTimeout(600);
+    await page.mouse.move(300, 500);
+    await page.mouse.wheel(0, 1000);
+    await expect.poll(() => onScreen(page, "engage")).toBe(true);
+    await expect(selected(page, "engage")).toHaveText("Digital Signage");
+  });
+
+  test("Page Down walks the products too, and a tab still opens its product", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => document.getElementById("educate")!.scrollIntoView({ block: "start" }));
+    await expect.poll(() => onScreen(page, "educate")).toBe(true);
+    await page.mouse.click(700, 140);
+    await page.waitForTimeout(400);
+    await page.keyboard.press("PageDown");
+    await expect(selected(page, "educate")).toHaveText("Citywide Dashboard");
+    await page.locator("#educate [role=tab]", { hasText: "Stories" }).click();
+    await expect(selected(page, "educate")).toHaveText("Stories");
+    await page.mouse.click(700, 140);
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => onScreen(page, "motivate")).toBe(true);
+  });
+});
+
 test.describe("header", () => {
   test("Products opens the product menu and Escape closes it", async ({ page }) => {
     await page.goto("/pricing");

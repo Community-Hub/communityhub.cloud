@@ -649,6 +649,13 @@ html:has(.doc) {
 [data-controller-topics]::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.1); }
 [data-controller-topics]::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.6); border-radius: 999px; }
 
+/* The home's clear layer over a live embed (see Examples): only for a mouse, where the wheel would otherwise go into the
+   embed. A touch screen scrolls the page with a swipe and taps straight into the embed. */
+.home-shield { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .home-shield { display: block; position: absolute; inset: 0; z-index: 5; cursor: pointer; }
+}
+
 /* Phone examples retain their natural proportions without padded media cards. */
 .phone-product-image { display: block; width: 100%; height: auto; max-height: 30rem; object-fit: contain; object-position: left top; }
 .phone-controller-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
@@ -1524,7 +1531,9 @@ html:has(.deck) footer {
 /* Product pages (Engage, Educate, Motivate): the example takes all the room the heading and tabs leave.
    The frame keeps its 16:10 shape: as wide as its column allows and no taller than the page allows. */
 .deck [data-home-category] .home-category-panel {
-  --fill-min: 17rem;
+  /* 27rem keeps the example at least about 20rem tall: on a short window the section runs past the screen rather than
+     shrink the example (owner, 6 Dec 2026). */
+  --fill-min: 27rem;
   flex: 1 1 0;
   min-height: var(--fill-min);
   margin-top: clamp(1rem, 3vh, 2.25rem);
@@ -1534,18 +1543,29 @@ html:has(.deck) footer {
   container-type: inline-size;
 }
 .deck [data-home-category] [data-box-frame] {
-  /* 6.75rem: the example's title above the frame and the Pause row below it. */
-  width: min(100cqw, calc((100cqh - 6.75rem) * 1.6));
+  /* 6.75rem: the example's title above the frame and the Pause row below it. A set of photos is never drawn wider than
+     its widest photo (--photo-cap, set by Examples). */
+  width: min(100cqw, calc((100cqh - 6.75rem) * 1.6), var(--photo-cap, 100cqw));
   max-height: none;
 }
+/* The example starts at its column's edge, not centred in it: centred, it drifted away from the title and the product's
+   line on a wide, short screen (John, 3 Dec 2026: "it feels like it's a little off to the left"). */
 .deck [data-home-category] .media-stage {
   width: fit-content;
   max-width: 100%;
-  margin-inline: auto;
+  margin-inline: 0 auto;
 }
+/* The arrows' room is kept for every product, with or without arrows, so the frame does not jump sideways or change size
+   when the visitor moves from a product with several examples to one with a single example (3 Dec 2026 review). */
 @media (min-width: 768px) {
-  .deck [data-home-category] .media-stage[data-arrows] [data-box-frame] {
-    width: min(100cqw - 7rem, calc((100cqh - 6.75rem) * 1.6));
+  .deck [data-home-category] .media-stage {
+    padding-inline: 3.5rem;
+  }
+  .deck [data-home-category] .media-stage [data-box-frame] {
+    width: min(100cqw - 7rem, calc((100cqh - 6.75rem) * 1.6), var(--photo-cap, 100cqw));
+  }
+  .deck [data-home-category] .media-stage .media-pause-button {
+    right: 3.5rem;
   }
 }
 @media (min-width: 1024px) {
@@ -2233,6 +2253,8 @@ main:focus {
   }
   .home-category-head .t-h2 {
     padding-bottom: 0.625rem;
+    /* Engage, Educate, Motivate and Empower read as the page's big headings (John, 3 Dec 2026: "a little bit bigger"). */
+    font-size: clamp(2.25rem, 4.2vw, 4rem);
   }
 }
 

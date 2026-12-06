@@ -234,6 +234,9 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 
 ### Category tabs (signature)
 - A row of pill buttons (ARIA tabs, arrow keys): the chosen product is a pine pill with white text, the others white with a hairline, so they read as things to press (the reviewers took the old underline bar for a list of headings). The chosen product shows its icon, name, one plain sentence, "Learn more", and its live example.
+- **Scrolling walks the products (Madeleine, 2026-12-03).** While Engage, Educate or Motivate and Empower fills the screen, one wheel stroke, Page Down, Space or Arrow Down shows the next product, and up the previous one; past the last (or first) product the page scrolls on, so nobody is held. `useScrollThrough` (`src/lib/use-scroll-through.ts`) does it with the same `WheelGesture` as before the redesign, so a trackpad flick is one step. Phones are left alone: tabs are tapped, a swipe scrolls the page.
+- **A live example is clicked before it takes the wheel (home only, mouse only).** A clear layer covers it so the wheel over it still walks the products; a click lifts the layer and the example works as usual; leaving the box puts the layer back.
+- The section heading (Engage, Educate, Motivate and Empower) is larger than other section headings (up to 4rem). The example starts at its column's edge, beside the product's line, and keeps at least about 20rem of height on a short window, where the section runs past the screen instead.
 
 ### Example frames (signature)
 - A fixed-shape reserved box (16:10) for photos, live dashboards, calendars, slide stories and Community Voices players. Arrows sit on both sides of the example; Pause sits below it at the right, sharing its row with the caption. Examples advance on their own only while visible and never while the visitor is hovering, focused or reading.

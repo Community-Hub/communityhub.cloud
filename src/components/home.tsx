@@ -12,6 +12,7 @@ import { homeEducateBeats, homeEmpowerBeats, homeEngageBeats, homeFeatureStories
 import { imageSize } from "@/lib/image-dimensions";
 import { implementationHref, implementations } from "@/lib/implementations";
 import { usePreviewRotation } from "@/lib/use-preview-rotation";
+import { useScrollThrough } from "@/lib/use-scroll-through";
 import { useSwipe } from "@/lib/use-swipe";
 import { whoStops } from "@/lib/who";
 import { txt } from "@/lib/page-text/home";
@@ -329,6 +330,7 @@ function Category({ id, title, beats, target }: { id: string; title: string; bea
   const [active, setActive] = useState(0);
   const [example, setExample] = useState(0);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const item = beats[active] ?? beats[0];
 
   // A link such as /#engage/embed opens that product (and, when named, that example).
@@ -348,6 +350,14 @@ function Category({ id, title, beats, target }: { id: string; title: string; bea
     setActive(n);
     setExample(0);
   };
+  // Scrolling shows each product in turn before the page moves on to the next section. When the keyboard is on a tab,
+  // it moves to the product shown, so Space or Enter never brings back the one clicked before.
+  useScrollThrough(sectionRef, active, beats.length, (n) => {
+    select(n);
+    if (tabsRef.current?.contains(document.activeElement)) {
+      requestAnimationFrame(() => tabsRef.current?.querySelectorAll<HTMLElement>("[role='tab']")[n]?.focus({ preventScroll: true }));
+    }
+  });
 
   // ARIA tabs: arrows, Home and End move between products; only the chosen tab is in the tab order.
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -362,7 +372,7 @@ function Category({ id, title, beats, target }: { id: string; title: string; bea
 
   if (!item) return null;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} data-home-category className="page">
+    <section ref={sectionRef} id={id} aria-labelledby={`${id}-title`} data-home-category className="page">
       <div className="wrap page-body">
         <div className="home-category-head">
         <h2 id={`${id}-title`} className="t-h2">
