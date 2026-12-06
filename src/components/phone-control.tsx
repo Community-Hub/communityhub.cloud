@@ -257,7 +257,8 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
   const heightCap = size.viewH ? size.viewH - 450 : 540;
   const desktopPairH = Math.max(
     300,
-    Math.min(540, heightCap, Math.round((size.width - gap) / (screenAspect + phoneAspect))),
+    // Up to 720px tall on a big screen, so the demo grows with the wider page instead of staying 540px (3 Dec review).
+    Math.min(720, heightCap, Math.round((size.width - gap) / (screenAspect + phoneAspect))),
   );
   const screenW = size.narrow ? size.width : Math.round(desktopPairH * screenAspect);
   const screenH = Math.round(screenW / screenAspect);

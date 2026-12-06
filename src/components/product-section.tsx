@@ -8,6 +8,7 @@ import { usePreviewRotation } from "@/lib/use-preview-rotation";
 import { useSwipe } from "@/lib/use-swipe";
 import type { SlideFrame } from "@/lib/content";
 import { cn } from "@/lib/utils";
+import { imageSize } from "@/lib/image-dimensions";
 import { PhoneScanExample, PhoneWalkthrough } from "@/components/phone-walkthrough";
 import { voicesSlidesData } from "@/lib/page-text/voices-slides";
 import { txt } from "@/lib/page-text/productSection";
@@ -454,6 +455,10 @@ export function Examples({
   // On the home, a dashboard says how it works (John, 19 Nov 2026: "I don't know how anyone would know that").
   const legend = frame.legend ?? (home && scrollingEmbed && !frame.displayFrame ? txt.text1 : undefined);
   const hasPause = Boolean(many || scrollingEmbed || frame.phoneWalkthrough || frame.presentation || frame.voices || frame.embed?.includes("/cv-public/"));
+  // A set of photos is never drawn wider than its widest photo: on a big screen a bigger box would only leave a small
+  // photo floating in white, with the arrows far from it, and stretching it would blur it (3 Dec 2026 review).
+  const photoWidths = frames.map((f) => (f.src && !f.embed && !f.images && !f.phoneWalkthrough && !f.voices ? imageSize(f.src)?.width : undefined));
+  const photoCap = !home && photoWidths.every((w) => w) ? Math.max(...(photoWidths as number[])) : undefined;
 
   return (
     <figure
@@ -489,7 +494,7 @@ export function Examples({
         </div>
       )}
       {/* The stage holds the frame; on a wide screen the arrows stand outside it, on either side. */}
-      <div className="media-stage" data-arrows={many || undefined}>
+      <div className="media-stage" data-arrows={many || undefined} style={photoCap ? { maxWidth: `calc(${photoCap}px + ${many ? "7rem" : "0px"})` } : undefined}>
         <div
           data-box-frame
           data-walkthrough-frame={frame.phoneWalkthrough || undefined}

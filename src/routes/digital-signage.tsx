@@ -1,14 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { useEffect } from "react";
-import { AppLink } from "@/components/app-link";
 import { PhoneControl } from "@/components/phone-control";
 import { FrameSlider } from "@/components/product-section";
 import { SiteFooter } from "@/components/site-footer";
-import { site } from "@/lib/site";
-import { DEMO_HREF } from "@/lib/links";
-import { ContactBand, DOWNTOWN_CHALK_WALK } from "@/components/contact-band";
-import { RelatedProducts } from "@/components/product-pager";
+import { ProductHead } from "@/components/product-pager";
 import { engageBeats, type SlideFrame } from "@/lib/content";
 import { copy } from "@/lib/copy";
 import { pc } from "@/lib/page-content";
@@ -205,24 +201,11 @@ function DigitalSignage() {
           <div className="wrap page-body">
           <Breadcrumbs className="mb-6" />
 
+          <ProductHead title={copy.digitalSignage.DigitalSignage.h11} icon={ICON} first />
           <div className="product-detail-layout product-detail-split">
             <div className="min-w-0">
-              <img src={ICON} alt="" width={56} height={56} className="mb-5 size-14 object-contain" />
-              <h1 className="t-h1">{copy.digitalSignage.DigitalSignage.h11}</h1>
-              <p className="mt-5 max-w-xl t-lede">
+              <p className="t-lede">
                 {copy.digitalSignage.DigitalSignage.p1}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <AppLink href={site.contactHref} className="btn-primary">
-                  {copy.siteHeader.SiteHeader.a1}
-                </AppLink>
-                <AppLink href={DEMO_HREF} className="btn-secondary">
-                  {copy.siteHeader.SiteHeader.a2}
-                </AppLink>
-              </div>
-              <p className="mt-5">
-                <a href="#try-the-phone" onClick={(e) => { const el = document.getElementById("try-the-phone"); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: "smooth", block: "start" }); } }} className="link">
-                  {txt.a1}</a>
               </p>
             </div>
 
@@ -251,10 +234,10 @@ function DigitalSignage() {
           className="product-section page page-center"
         >
           <div className="wrap page-body">
+          <ProductHead title={txt.h21} />
           <div className="product-detail-layout product-detail-split">
             <div className="min-w-0">
-              <h2 className="t-h2">{txt.h21}</h2>
-              <p className="mt-5 t-body text-ink/80">
+              <p className="t-body text-ink/80">
                 {txt.p1}</p>
               <p className="mt-4 t-body text-ink/80">
                 {txt.p2}</p>
@@ -279,8 +262,6 @@ function DigitalSignage() {
           <PhoneControl venueIndex={0} />
           </div>
         </section>
-        <RelatedProducts page="/digital-signage" />
-        <ContactBand photo={DOWNTOWN_CHALK_WALK} />
       </main>
       <SiteFooter />
     </div>

@@ -5,8 +5,7 @@ import { registerText } from "./register";
 export const txt = registerText("productPager", "Product pages", {
   pause1: "Pause animation",
   play1: "Play animation",
-  h21: "More products",
-  AppLink1: "All products",
   span1: "(opens in a new tab)",
   label1: "Open live example",
+  label2: "Open full presentation",
 });

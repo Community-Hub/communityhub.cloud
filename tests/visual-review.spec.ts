@@ -9,7 +9,10 @@ function fromAnEmbed(err: Error) {
 
 const routes=readdirSync('src/routes').filter(f=>f.endsWith('.tsx')&&!f.startsWith('__')&&f!=='admin.tsx').map(f=>f==='index.tsx'?'/':`/${f.slice(0,-4)}`);
 mkdirSync('screenshots/site-review',{recursive:true});
-for(const width of [390,1440]) for(const path of routes) test(`visual review ${path} at ${width}`,async({page})=>{
+// John's 4K Windows screen is about 2560 CSS pixels wide (3 Dec 2026): the product pages are checked there too.
+const productRoutes=['/digital-signage','/phone-app','/stories','/community-calendar','/community-voices','/citywide-dashboard','/dashboard-builder','/data-hub','/web-embeddables','/lorawan','/studios'];
+const sizes=[...[390,1440].flatMap(width=>routes.map(path=>({width,path}))),...productRoutes.map(path=>({width:2560,path}))];
+for(const {width,path} of sizes) test(`visual review ${path} at ${width}`,async({page})=>{
   await page.setViewportSize({width,height:900});
   await page.emulateMedia({reducedMotion:'reduce'});
   const errors:string[]=[];

@@ -30,7 +30,6 @@ export const txt = registerText("digitalSignage", "Digital Signage", {
   body2: "Organizations update slide decks, events, and announcements using familiar tools that publish straight to the display.",
   title3: "Community & location content",
   body3: "Bring community-wide calendars, voices, and dashboards together with content tailored to each host venue.",
-  a1: "Try the phone controller",
   h21: "Community and local content",
   p1: "Community Hub’s digital signage connects community members with information and events from across their community. Organizations can also post and update content specific to their location, bringing community-wide and organization-specific communication together on one screen.",
   p2: "Community calendars, stories, and resource-use visualizations provide opportunities to inform, engage, and connect the people who live, shop, work, and play in the community.",

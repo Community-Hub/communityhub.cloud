@@ -264,14 +264,43 @@ test.describe("finding your way", () => {
 });
 
 test.describe("product pages", () => {
-  test("lead with Contact us and Book a demo, and list the other products in the group", async ({ page }) => {
+  // John and Madeleine, 3 Dec 2026: no Contact us / Book a demo at the top ("it just feels very pushy"; Contact us is in
+  // the menu), and no "More products" or closing photo after the last example: the page goes straight to the footer.
+  test("open on the product and go from the last example straight to the footer", async ({ page }) => {
     await page.goto("/citywide-dashboard");
     await ready(page);
     await expect(page.getByRole("heading", { level: 1, name: "Citywide Dashboard" })).toBeVisible();
     const main = page.locator("main");
-    await expect(main.getByRole("link", { name: "Contact us" }).first()).toHaveAttribute("href", "/contact");
-    await expect(main.getByRole("link", { name: "Book a demo" }).first()).toHaveAttribute("href", /mode=demo/);
-    await expect(page.getByRole("heading", { name: "More products" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Book a demo" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Contact us" })).toHaveCount(0);
+    await expect(page.locator("header").getByRole("link", { name: "Contact us" }).first()).toHaveAttribute("href", "/contact");
+    await expect(page.getByRole("heading", { name: "More products" })).toHaveCount(0);
+    expect(await main.evaluate((el) => el.lastElementChild?.classList.contains("product-section"))).toBe(true);
+  });
+
+  // John, 3 Dec: "this title can be bigger and above both ... the text in a narrow column and leave the space for the thing".
+  test("on a wide screen the title spans both columns and the example gets the wide one", async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 1300 });
+    for (const path of ["/stories", "/digital-signage", "/lorawan"]) {
+      await page.goto(path);
+      await ready(page);
+      const section = page.locator("main > section").first();
+      const box = async (loc: ReturnType<typeof page.locator>) => (await loc.boundingBox())!;
+      const head = await box(section.locator(".product-head"));
+      const copy = await box(section.locator(".product-detail-split > :first-child"));
+      const media = await box(section.locator(".product-detail-split > :last-child"));
+      expect(head.y + head.height).toBeLessThanOrEqual(Math.min(copy.y, media.y) + 1);
+      expect(media.width).toBeGreaterThan(copy.width * 1.8);
+      expect(copy.width + media.width).toBeGreaterThan(1500);
+    }
+  });
+
+  // John, 3 Dec: "some of these have Open full presentation and others don't".
+  test("every live presentation has Open full presentation", async ({ page }) => {
+    await page.goto("/stories");
+    await ready(page);
+    const lake = page.locator("main > section", { has: page.getByRole("heading", { name: "Stories rooted in a place" }) });
+    await expect(lake.getByRole("link", { name: /Open full presentation/ })).toHaveAttribute("href", /\/preview$/);
   });
 });
 
@@ -280,7 +309,6 @@ test.describe("LoRaWAN and Studios", () => {
     await page.goto("/lorawan");
     await ready(page);
     await expect(page.getByRole("heading", { level: 1, name: "LoRaWAN" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "More products" })).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/fieldline/i);
   });
 

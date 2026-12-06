@@ -1,19 +1,13 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { AppLink } from "@/components/app-link";
-import { ContactBand } from "@/components/contact-band";
 import { FrameSlider } from "@/components/product-section";
 import { SiteFooter } from "@/components/site-footer";
 import { type SlideFrame } from "@/lib/content";
-import { productIcon } from "@/lib/product-icons";
 import { PhoneWalkthrough } from "@/components/phone-walkthrough";
 import { PlayPauseButton, useAutoplay } from "@/components/play-pause";
 import { cn } from "@/lib/utils";
 import { imageSize } from "@/lib/image-dimensions";
-import { pc } from "@/lib/page-content";
-import { copy } from "@/lib/copy";
-import { DEMO_HREF } from "@/lib/links";
-import { site } from "@/lib/site";
 import { txt } from "@/lib/page-text/productPager";
 
 export type ProductSlide = {
@@ -52,43 +46,24 @@ function Walkthrough() {
   </div>;
 }
 
-/** A few of the other products, so a buyer can keep comparing without going back. Not labelled Engage, Educate or
- *  Motivate and Empower: those are what Community Hub is for, not product categories (John, 19 Nov 2026). */
-export function RelatedProducts({ page }: { page: string }) {
-  const group = pc.products.GROUPS.find((g) => g.items.some((item) => item.href === page));
-  if (!group) return null;
-  const others = group.items.filter((item) => item.href !== page);
-  if (!others.length) return null;
-
+/**
+ * A product section's title row: the product's icon right beside its title, across the full width, above the text
+ * and the example (John, 3 Dec 2026: "this title can be bigger and above both ... the icon immediately to the left
+ * of the title"). Every product page uses it, the hand-built ones too, so they keep one layout.
+ */
+export function ProductHead({ title, icon, first = false, id }: { title: string; icon?: string; first?: boolean; id?: string }) {
+  const Heading = first ? "h1" : "h2";
   return (
-    <section aria-labelledby="related-title" className="product-related page page-center">
-      <div className="wrap page-body">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="related-title" className="t-h2">
-          {txt.h21}</h2>
-        <AppLink href="/products" className="link">
-          {txt.AppLink1}{" "}<ArrowRight className="size-4" aria-hidden />
-        </AppLink>
-      </div>
-      <ul className="mt-[clamp(1.5rem,4vh,2.5rem)] grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {others.map((item) => (
-          <li key={item.id}>
-            <AppLink href={item.href} className="group flex h-full items-start gap-4 rounded-2xl border border-line p-5 transition-colors duration-150 hover:border-pine/30 hover:bg-field">
-              <img src={productIcon(item.id)} alt="" className="size-10 shrink-0 object-contain" />
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 font-semibold text-ink group-hover:text-pine">
-                  {item.title}
-                  <ArrowRight className="size-4 text-leaf transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
-                </span>
-                <span className="mt-1 block text-[0.9375rem] leading-snug text-ink/70">{item.blurb}</span>
-              </span>
-            </AppLink>
-          </li>
-        ))}
-      </ul>
-      </div>
-    </section>
+    <div className="product-head">
+      {icon && <img src={icon} alt="" width={56} height={56} className="product-head-icon" />}
+      <Heading id={id} className={first ? "t-h1" : "t-h2"}>{title}</Heading>
+    </div>
   );
+}
+
+/** A Google Slides embed address, turned into the address that opens the same deck as a full-window presentation. */
+function presentationHref(embed: string) {
+  return embed.replace(/\/embed\?[^#]*/, "/preview").replace(/#.*$/, "");
 }
 
 /** A live example on another site: opens in a new tab so the visitor keeps this page. */
@@ -136,13 +111,16 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
             fit: slide.fit ?? "contain",
           };
           const sliderFrames = slide.frames && slide.frames.length > 0 ? slide.frames : [frame];
+          // One rule for every example (John, 3 Dec: "some have Open full presentation and others don't"): a live
+          // presentation opens full window, any other live embed opens as it is; a still picture has nothing to open.
           const liveAction =
             slide.live ??
-            (slide.embed && !slide.presentation
-              ? { href: slide.embed, label: txt.label1 }
+            (slide.embed
+              ? slide.presentation
+                ? { href: presentationHref(slide.embed), label: txt.label2 }
+                : { href: slide.embed, label: txt.label1 }
               : undefined);
           const first = index === 0;
-          const Heading = first ? "h1" : "h2";
           return (
             <section
               key={ids[index]}
@@ -151,11 +129,10 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
             >
               <div className="wrap page-body">
               {first && <Breadcrumbs className="mb-6" />}
-              <div className={cn("product-detail-layout", hasMedia && !slide.wide && "product-detail-split")}>
+              <ProductHead title={slide.title} icon={first ? slide.icon : undefined} first={first} />
+              <div className={cn("product-detail-layout", hasMedia && "product-detail-split")}>
                 <div className="min-w-0">
-                  {first && slide.icon && <img src={slide.icon} alt="" width={56} height={56} className="mb-5 size-14 object-contain" />}
-                  <Heading className={first ? "t-h1" : "t-h2"}>{slide.title}</Heading>
-                  {slide.text && <p className={cn("max-w-3xl", first ? "mt-5 t-lede" : "mt-4 t-body text-ink/80")}>{slide.text}</p>}
+                  {slide.text && <p className={first ? "t-lede" : "t-body text-ink/80"}>{slide.text}</p>}
                   {slide.steps && (
                     <ol className="mt-6 space-y-5">
                       {slide.steps.map((step, n) => (
@@ -171,16 +148,6 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
                       ))}
                     </ol>
                   )}
-                  {first && (
-                    <div className="mt-8 flex flex-wrap items-center gap-3">
-                      <AppLink href={site.contactHref} className="btn-primary">
-                        {copy.siteHeader.SiteHeader.a1}
-                      </AppLink>
-                      <AppLink href={DEMO_HREF} className="btn-secondary">
-                        {copy.siteHeader.SiteHeader.a2}
-                      </AppLink>
-                    </div>
-                  )}
                   {liveAction && (
                     <p className={first ? "mt-5" : "mt-6"}>
                       <LiveLink href={liveAction.href} label={liveAction.label} />
@@ -191,7 +158,6 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
                   <div
                     className={cn(
                       "product-detail-media min-w-0",
-                      slide.wide && "product-detail-media-wide",
                       slide.phoneWalkthrough && "product-detail-walkthrough",
                       slide.images && "product-detail-controllers",
                       slide.nativeSize && "product-detail-native",
@@ -223,7 +189,9 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
                     ) : (
                       <FrameSlider frames={sliderFrames} heading={slide.title} />
                     )}
-                    {!slide.captionAbove && slide.caption && !sliderFrames[0]?.legend && (
+                    {/* Under a set of examples each one has its own caption: a second, fixed caption would contradict it
+                        (Citywide Dashboard, 3 Dec 2026 review: "Cleveland's citywide dashboard." over "The Oberlin ..."). */}
+                    {!slide.captionAbove && slide.caption && !slide.frames?.length && !sliderFrames[0]?.legend && (
                       <p className="mt-3 t-small text-ink/70">{slide.caption}</p>
                     )}
                   </div>
@@ -243,8 +211,6 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
             </section>
           );
         })}
-        <RelatedProducts page={page} />
-        <ContactBand />
       </main>
       <SiteFooter />
     </div>

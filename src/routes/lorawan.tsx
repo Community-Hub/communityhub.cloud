@@ -2,13 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ArrowRight, BarChart3, Building2, RadioTower } from "lucide-react";
 import { AppLink } from "@/components/app-link";
-import { ContactBand } from "@/components/contact-band";
-import { RelatedProducts } from "@/components/product-pager";
+import { ProductHead } from "@/components/product-pager";
 import { SiteFooter } from "@/components/site-footer";
-import { copy } from "@/lib/copy";
-import { DEMO_HREF } from "@/lib/links";
 import { productIcon } from "@/lib/product-icons";
-import { site } from "@/lib/site";
 import { txt } from "@/lib/page-text/lorawan";
 
 export const Route = createFileRoute("/lorawan")({
@@ -127,21 +123,11 @@ function LoRaWAN() {
         <section id="lorawan" aria-labelledby="lorawan-title" className="product-section page page-first page-center">
           <div className="wrap page-body">
             <Breadcrumbs className="mb-6" />
+            <ProductHead id="lorawan-title" title={txt.h11} icon={productIcon("lorawan")} first />
             <div className="product-detail-layout product-detail-split">
               <div className="min-w-0">
-                <img src={productIcon("lorawan")} alt="" width={56} height={56} className="mb-5 size-14 object-contain" />
-                <h1 id="lorawan-title" className="t-h1">
-                  {txt.h11}</h1>
-                <p className="mt-5 max-w-xl t-lede">
+                <p className="t-lede">
                   {txt.p1}</p>
-                <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <AppLink href={site.contactHref} className="btn-primary">
-                    {copy.siteHeader.SiteHeader.a1}
-                  </AppLink>
-                  <AppLink href={DEMO_HREF} className="btn-secondary">
-                    {copy.siteHeader.SiteHeader.a2}
-                  </AppLink>
-                </div>
                 <p className="mt-5">
                   <AppLink href={CONSOLE_HREF} className="link">
                     {txt.AppLink1}<ArrowRight className="size-4" aria-hidden />
@@ -165,11 +151,10 @@ function LoRaWAN() {
 
         <section id="campus-network" aria-labelledby="campus-network-title" className="product-section page page-center">
           <div className="wrap page-body">
+            <ProductHead id="campus-network-title" title={txt.h21} />
             <div className="product-detail-layout product-detail-split">
               <div className="min-w-0">
-                <h2 id="campus-network-title" className="t-h2">
-                  {txt.h21}</h2>
-                <p className="mt-5 max-w-xl t-body text-ink/80">
+                <p className="t-body text-ink/80">
                   {txt.p2}</p>
                 <ol className="mt-8 space-y-5">
                   {STEPS.map((step, n) => (
@@ -205,9 +190,8 @@ function LoRaWAN() {
 
         <section id="privacy-and-security" aria-labelledby="private-title" className="product-section page page-center">
           <div className="wrap page-body">
-            <h2 id="private-title" className="t-h2 max-w-3xl">
-              {txt.h22}</h2>
-            <p className="mt-5 max-w-2xl t-lede">{txt.p4}</p>
+            <ProductHead id="private-title" title={txt.h22} />
+            <p className="max-w-2xl t-lede">{txt.p4}</p>
             <ul className="mt-[clamp(1.5rem,5vh,3rem)] grid gap-8 md:grid-cols-3">
               {PRIVATE.map((item) => (
                 <li key={item.title} className="lora-private">
@@ -229,8 +213,6 @@ function LoRaWAN() {
           </div>
         </section>
 
-        <RelatedProducts page="/lorawan" />
-        <ContactBand />
       </main>
       <SiteFooter />
     </div>

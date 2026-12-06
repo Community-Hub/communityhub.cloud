@@ -2,13 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { AppLink } from "@/components/app-link";
-import { ContactBand } from "@/components/contact-band";
-import { RelatedProducts } from "@/components/product-pager";
+import { ProductHead } from "@/components/product-pager";
 import { FrameSlider } from "@/components/product-section";
 import { SiteFooter } from "@/components/site-footer";
 import type { SlideFrame } from "@/lib/content";
-import { copy } from "@/lib/copy";
-import { DEMO_HREF } from "@/lib/links";
 import { productIcon } from "@/lib/product-icons";
 import { OPEN_STUDIO, STUDIO_MAPS, STUDIO_SHOWS, studioWorkHref, type StudioWork } from "@/lib/studios";
 import { txt } from "@/lib/page-text/studios";
@@ -91,31 +88,13 @@ function Studios() {
         <section id="studios" aria-labelledby="studios-title" className="product-section page page-first page-center">
           <div className="wrap page-body">
             <Breadcrumbs className="mb-6" />
+            <ProductHead id="studios-title" title={txt.h11} icon={productIcon("studios")} first />
             <div className="product-detail-layout product-detail-split">
               <div className="min-w-0">
-                <img src={productIcon("studios")} alt="" width={56} height={56} className="mb-5 size-14 object-contain" />
-                <h1 id="studios-title" className="t-h1">
-                  {txt.h11}</h1>
-                <p className="mt-5 max-w-xl t-lede">
+                <p className="t-lede">
                   {txt.p1}</p>
-                <div className="mt-8 flex flex-wrap items-center gap-3">
+                <p className="mt-8">
                   <OpenStudio />
-                  <AppLink href={DEMO_HREF} className="btn-secondary">
-                    {copy.siteHeader.SiteHeader.a2}
-                  </AppLink>
-                </div>
-                <p className="mt-5">
-                  <a
-                    href="#published-work"
-                    onClick={(event) => {
-                      const el = document.getElementById("published-work");
-                      if (!el) return;
-                      event.preventDefault();
-                      el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
-                    className="link"
-                  >
-                    {txt.a2}</a>
                 </p>
               </div>
               <div className="product-detail-media min-w-0">
@@ -127,11 +106,10 @@ function Studios() {
 
         <section id="three-ways" aria-labelledby="three-ways-title" className="product-section page page-center">
           <div className="wrap page-body">
+            <ProductHead id="three-ways-title" title={txt.h21} />
             <div className="product-detail-layout product-detail-split">
               <div className="min-w-0">
-                <h2 id="three-ways-title" className="t-h2">
-                  {txt.h21}</h2>
-                <p className="mt-4 max-w-xl t-body text-ink/80">
+                <p className="t-body text-ink/80">
                   {txt.p2}</p>
                 <ul className="mt-6 space-y-5">
                   {WAYS.map((way) => (
@@ -151,9 +129,8 @@ function Studios() {
 
         <section id="how-it-works" aria-labelledby="how-title" className="product-section page page-center">
           <div className="wrap page-body">
-            <h2 id="how-title" className="t-h2 max-w-3xl">
-              {txt.h22}</h2>
-            <ol className="mt-[clamp(1.75rem,6vh,3.5rem)] grid gap-8 md:grid-cols-3">
+            <ProductHead id="how-title" title={txt.h22} />
+            <ol className="grid gap-8 md:grid-cols-3">
               {STEPS.map((step, n) => (
                 <li key={step.title} className="studio-step">
                   <span className="studio-step-number" data-numbers>
@@ -172,13 +149,8 @@ function Studios() {
 
         <section id="published-work" aria-labelledby="work-title" className="product-section page page-center">
           <div className="wrap page-body">
-            <div className="page-head">
-              <div>
-                <h2 id="work-title" className="t-h2">
-                  {txt.h23}</h2>
-                <p className="mt-3 max-w-2xl t-body text-ink/78">{txt.p3}</p>
-              </div>
-            </div>
+            <ProductHead id="work-title" title={txt.h23} />
+            <p className="mb-[clamp(1.25rem,3.5vh,2.5rem)] max-w-2xl t-body text-ink/78">{txt.p3}</p>
             <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div>
                 <h3 className="font-semibold text-ink">{txt.h31}</h3>
@@ -202,8 +174,6 @@ function Studios() {
           </div>
         </section>
 
-        <RelatedProducts page="/studios" />
-        <ContactBand />
       </main>
       <SiteFooter />
     </div>
