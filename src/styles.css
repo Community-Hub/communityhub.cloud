@@ -2320,9 +2320,10 @@ main:focus {
   line-height: 1.5;
 }
 
-/* Later sections of a product page: the example takes what the screen's height leaves under the title row. */
+/* Later sections of a product page: the example takes what the screen's height leaves under the title row, and never
+   less than 20rem. */
 .deck .product-section:not(.page-first) .product-detail-media {
-  --card-media-h: clamp(12rem, calc(var(--page-h) - 15rem), 52rem);
+  --card-media-h: clamp(20rem, calc(var(--page-h) - 15rem), 52rem);
 }
 /* Pictures on document and implementation screens give way to a short screen. */
 .deck .impl-place-photo {
@@ -2332,10 +2333,11 @@ main:focus {
   max-height: min(var(--shot-h, 30rem), max(11rem, calc(var(--page-h) - 15rem)));
 }
 /* The first screen also holds the breadcrumbs and the three features, so its example gets a little less height. Set on
-   the section and on its example box, which otherwise keeps the general 30rem. */
+   the section and on its example box, which otherwise keeps the general 30rem. Never under 20rem: on a short window the
+   section runs past the screen rather than shrink the example to a stamp (owner, 6 Dec 2026). */
 .deck .product-section.page-first,
 .deck .product-section.page-first .product-detail-media {
-  --card-media-h: clamp(11rem, calc(var(--page-h) - 24rem), 46rem);
+  --card-media-h: clamp(20rem, calc(var(--page-h) - 24rem), 46rem);
 }
 
 /* LoRaWAN: the path a reading takes, from the radio to the people who use it. */
