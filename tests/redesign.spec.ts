@@ -390,6 +390,16 @@ test.describe("product pages", () => {
   });
 });
 
+// John and Madeleine, 3 Dec 2026: "it's funny that the jobs board isn't here" (on Community Calendar).
+test("the Community Calendar's examples include MidTown's jobs board", async ({ page }) => {
+  await page.goto("/community-calendar");
+  await ready(page);
+  const first = page.locator("main > section").first();
+  for (let i = 0; i < 3; i++) await first.getByRole("button", { name: "Next example" }).click();
+  await expect(first.locator("[data-example-title]")).toContainText("Jobs board");
+  await expect(first.locator("iframe[src*='calendar/jobs']")).toBeAttached();
+});
+
 test.describe("LoRaWAN and Studios", () => {
   test("LoRaWAN is a product and never says Fieldline", async ({ page }) => {
     await page.goto("/lorawan");
