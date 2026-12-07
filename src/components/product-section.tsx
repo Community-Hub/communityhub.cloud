@@ -1,7 +1,7 @@
 import { ScrollingDashboard } from "@/components/scrolling-dashboard";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PlayPauseButton } from "@/components/play-pause";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useVoicesRotation } from "@/components/community-voices";
 import { GuardedEmbed } from "@/components/guarded-embed";
 import { usePreviewRotation } from "@/lib/use-preview-rotation";
@@ -361,6 +361,10 @@ export function Examples({
 }) {
   const figureRef = useRef<HTMLElement>(null);
   const dirRef = useRef<1 | -1>(1);
+  // On the home a live embed sits under a clear layer until it is clicked, so the wheel over it still walks the
+  // section's products (a page inside an iframe would take the wheel). Leaving the box puts the layer back.
+  const [shielded, setShielded] = useState(true);
+  const embedTakesWheel = (f: SlideFrame | undefined) => Boolean(f?.embed && !f.voices && !f.embed.includes("/cv-public/"));
   const many = frames.length > 1;
   // Galleries share the default interval; walkthroughs finish their loops before advancing.
   const phoneExamples = frames.some(frame => frame.phoneWalkthrough);
@@ -453,12 +457,16 @@ export function Examples({
   const layers = [at, ...(slide.prev !== null && slide.prev !== at && frames[slide.prev] ? [slide.prev] : [])];
   const scrollingEmbed = isScrollableHomeEmbed(frame);
   // On the home, a dashboard says how it works (John, 19 Nov 2026: "I don't know how anyone would know that").
-  const legend = frame.legend ?? (home && scrollingEmbed && !frame.displayFrame ? txt.text1 : undefined);
+  // On the home a live example is clicked before it takes the wheel (see the clear layer below), so its hint says so.
+  const legend =
+    home && frame.presentation && embedTakesWheel(frame)
+      ? txt.text2
+      : (frame.legend ?? (home && scrollingEmbed && !frame.displayFrame ? txt.text1 : undefined));
   const hasPause = Boolean(many || scrollingEmbed || frame.phoneWalkthrough || frame.presentation || frame.voices || frame.embed?.includes("/cv-public/"));
   // A set of photos is never drawn wider than its widest photo: on a big screen a bigger box would only leave a small
   // photo floating in white, with the arrows far from it, and stretching it would blur it (3 Dec 2026 review).
   const photoWidths = frames.map((f) => (f.src && !f.embed && !f.images && !f.phoneWalkthrough && !f.voices ? imageSize(f.src)?.width : undefined));
-  const photoCap = !home && photoWidths.every((w) => w) ? Math.max(...(photoWidths as number[])) : undefined;
+  const photoCap = photoWidths.every((w) => w) ? Math.max(...(photoWidths as number[])) : undefined;
 
   return (
     <figure
@@ -494,7 +502,17 @@ export function Examples({
         </div>
       )}
       {/* The stage holds the frame; on a wide screen the arrows stand outside it, on either side. */}
-      <div className="media-stage" data-arrows={many || undefined} style={photoCap ? { maxWidth: `calc(${photoCap}px + ${many ? "7rem" : "0px"})` } : undefined}>
+      <div
+        className="media-stage"
+        data-arrows={many || undefined}
+        style={
+          photoCap
+            ? home
+              ? ({ "--photo-cap": `${photoCap}px` } as CSSProperties)
+              : { maxWidth: `calc(${photoCap}px + ${many ? "7rem" : "0px"})` }
+            : undefined
+        }
+      >
         <div
           data-box-frame
           data-walkthrough-frame={frame.phoneWalkthrough || undefined}
@@ -502,7 +520,11 @@ export function Examples({
           data-presentation-frame={frame.presentation || undefined}
           data-voices-frame={frame.voices || frame.embed?.includes("/cv-public/") || undefined}
           className="relative aspect-[16/10] max-h-(--card-media-h) w-full min-w-0 overflow-hidden rounded-md border border-line bg-paper/60"
+          onPointerLeave={home ? () => setShielded(true) : undefined}
         >
+          {home && shielded && embedTakesWheel(frame) && (
+            <span aria-hidden data-home-shield className="home-shield" onPointerDown={() => setShielded(false)} />
+          )}
           {layers.map((n) => {
             const current = n === at;
             return (
