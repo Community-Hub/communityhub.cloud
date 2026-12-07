@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { AppLink } from "@/components/app-link";
 import { productIcon } from "@/lib/product-icons";
 import { site } from "@/lib/site";
-import { DEMO_HREF } from "@/lib/links";
 import { cn } from "@/lib/utils";
 
 import { copy } from "@/lib/copy";
@@ -283,9 +282,6 @@ export function SiteHeader() {
             <div className="mt-auto pt-8">
               <AppLink href={site.contactHref} onClick={() => setOpen(false)} className="btn-primary w-full">
                 {copy.siteHeader.SiteHeader.a1}
-              </AppLink>
-              <AppLink href={DEMO_HREF} onClick={() => setOpen(false)} className="btn-secondary mt-3 w-full">
-                {copy.siteHeader.SiteHeader.a2}
               </AppLink>
               <p className="mt-4 text-center text-sm text-ink/65">
                 {txt.p1}{" "}

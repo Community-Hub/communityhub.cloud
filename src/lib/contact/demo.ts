@@ -1,6 +1,6 @@
 /**
- * Demo requests from /contact ("Book a demo"): fields, rules and email text, shared by the form and
- * POST /api/contact so the browser and the server agree. A request asks for a day and a time window; the team
+ * Demo requests ("Book a demo"): fields, rules and email text for POST /api/contact. The booking form on /contact was
+ * removed on 3 Dec 2026's review; the server still accepts a request so a page left open from before can send one. A request asks for a day and a time window; the team
  * replies by email to confirm, so nothing here is a booked slot.
  */
 import { checkSender, cleanText, type Sender, type SenderField } from "./validate.ts";

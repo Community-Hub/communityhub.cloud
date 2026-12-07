@@ -206,7 +206,6 @@ export const copy = {
   },
   "siteFooter": {
     "SiteFooter": {
-      "p1": "Our work began in Oberlin, Ohio, with Environmental Dashboard.",
       "p2": "© 2026 Community Hub."
     },
     "FooterChapter": {
@@ -259,7 +258,6 @@ export const copy = {
       "span1": "Community",
       "span2": "Hub",
       "a1": "Contact us",
-      "a2": "Book a demo",
       "button_aria_label1": "Close menu"
     }
   }

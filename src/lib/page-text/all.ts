@@ -5,7 +5,6 @@ import "./contactBand";
 import "./digitalSignage";
 import "./guardedEmbed";
 import "./home";
-import "./implementationsClosingBand";
 import "./index";
 import "./legalPage";
 import "./lorawan";
