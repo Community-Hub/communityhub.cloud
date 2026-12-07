@@ -1,14 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { useEffect, useRef, useState } from "react";
-import { AppLink } from "@/components/app-link";
 import { PhoneControl } from "@/components/phone-control";
 import { SiteFooter } from "@/components/site-footer";
-import { site } from "@/lib/site";
-import { copy } from "@/lib/copy";
-import { DEMO_HREF } from "@/lib/links";
-import { ContactBand } from "@/components/contact-band";
-import { RelatedProducts } from "@/components/product-pager";
+import { ProductHead } from "@/components/product-pager";
 import { engageBeats } from "@/lib/content";
 import { txt } from "@/lib/page-text/phoneApp";
 
@@ -50,19 +45,10 @@ function PhoneApp() {
         <section id="phone-app" className="product-section page page-first page-center">
           <div className="wrap page-body">
           <Breadcrumbs className="mb-6" />
+          <ProductHead title={txt.h11} icon={icon || undefined} first />
           <div className="phone-page-split">
             <div>
-              {icon && <img src={icon} alt="" width={56} height={56} className="mb-5 size-14 object-contain" />}
-              <h1 className="t-h1">{txt.h11}</h1>
-              <p className="mt-5 t-lede">{engageBeats.find((b) => b.id === "phone")?.body}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <AppLink href={site.contactHref} className="btn-primary">
-                  {copy.siteHeader.SiteHeader.a1}
-                </AppLink>
-                <AppLink href={DEMO_HREF} className="btn-secondary">
-                  {copy.siteHeader.SiteHeader.a2}
-                </AppLink>
-              </div>
+              <p className="t-lede">{engageBeats.find((b) => b.id === "phone")?.body}</p>
             </div>
             <figure>
               <figcaption className="mb-3 text-[0.9375rem] font-semibold text-ink/70">
@@ -74,21 +60,21 @@ function PhoneApp() {
               />
             </figure>
           </div>
-          <div className="phone-capabilities">
-            <div>
-              <h2 className="t-h3">{txt.h21}</h2>
-              <p className="mt-2 t-body">{txt.p1}</p>
-            </div>
-            <div>
-              <h2 className="t-h3">{txt.h22}</h2>
-              <p className="mt-2 t-body">{txt.p2}</p>
-            </div>
-            <div>
-              <h2 className="t-h3">{txt.h23}</h2>
-              <p className="mt-2 t-body">
+          <ul className="product-detail-features">
+            <li>
+              <h2 className="text-lg font-semibold text-pine">{txt.h21}</h2>
+              <p className="mt-2 t-body text-ink/78">{txt.p1}</p>
+            </li>
+            <li>
+              <h2 className="text-lg font-semibold text-pine">{txt.h22}</h2>
+              <p className="mt-2 t-body text-ink/78">{txt.p2}</p>
+            </li>
+            <li>
+              <h2 className="text-lg font-semibold text-pine">{txt.h23}</h2>
+              <p className="mt-2 t-body text-ink/78">
                 {txt.p3}</p>
-            </div>
-          </div>
+            </li>
+          </ul>
           </div>
         </section>
 
@@ -103,10 +89,10 @@ function PhoneApp() {
           className="product-section page page-center"
         >
           <div className="wrap page-body">
+          <ProductHead title={txt.h24} />
           <div className="phone-page-split phone-browse-layout">
             <div className="phone-browse-copy">
-              <h2 className="t-h2">{txt.h24}</h2>
-              <p className="mt-5 t-body">
+              <p className="t-body">
                 {txt.p4}</p>
               <p className="mt-4 t-body">
                 {txt.p5}</p>
@@ -131,8 +117,6 @@ function PhoneApp() {
           </div>
           </div>
         </section>
-        <RelatedProducts page="/phone-app" />
-        <ContactBand />
       </main>
       <SiteFooter />
     </div>

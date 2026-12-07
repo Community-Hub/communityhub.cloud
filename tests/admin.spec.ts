@@ -206,7 +206,8 @@ test("edit on the page: wording that belongs to one page, a list in it, and the 
   await page.locator("main .lora-chip", { hasText: "MQTT" }).click();
   await expect(card).toHaveAttribute("data-key", /^text\.lorawan\.destinations\.\d+$/);
   await card.getByRole("button", { name: "Close" }).click();
-  await page.locator("main a", { hasText: "connect@communityhub.cloud" }).first().click();
+  // Product pages end at the footer since 3 Dec 2026 (no contact panel), so the address is clicked there.
+  await page.locator("footer a", { hasText: "connect@communityhub.cloud" }).first().click();
   await expect(card).toHaveAttribute("data-key", "site.contactEmail");
   await card.getByRole("button", { name: "Close" }).click();
 });

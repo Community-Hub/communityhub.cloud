@@ -22,7 +22,6 @@ export const txt = registerText("studios", "Studios", {
   span1: "(opens in a new tab)",
   h11: "Studios",
   p1: "Studios makes it easy to tell the story behind a community’s data. Draw buildings, pipes and gauges on a canvas, connect them to live readings, and publish the result as an interactive story, a map, or a loop for digital signage.",
-  a2: "See published examples",
   heading1: "Studios",
   h21: "Maps, stories and loops",
   p2: "Work made in Studios can be explored as a map, followed as a story, or played on a public screen.",

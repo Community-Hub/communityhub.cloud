@@ -74,7 +74,7 @@ rounded:
 spacing:
   header: "4rem"
   gutter: "clamp(1.25rem, 4vw, 2.5rem)"
-  container: "80rem"
+  container: "max(80rem, min(84vw, 112rem))"
   section: "clamp(4.5rem, 9vw, 8rem)"
   page-pad: "clamp(2rem, 5vh, 3.5rem)"
 components:
@@ -178,7 +178,7 @@ Community Hub's greens on white, with lime kept rare so the next step is always 
 
 ## Layout
 
-- **Container:** `wrap`, max 80rem with a fluid gutter of clamp(1.25rem, 4vw, 2.5rem). The header, every section and the footer share it, so edges line up down the page.
+- **Container:** `wrap`, max `--content-w` with a fluid gutter of clamp(1.25rem, 4vw, 2.5rem). `--content-w` is 80rem up to a 1520px window, then 84% of the window up to 112rem (a 2560px window), so a big screen is used rather than left white (John's 4K screen, 2026-12-03). The header, every section and the footer share it, so edges line up down the page.
 - **Header:** fixed, 4rem, white with a hairline; content starts below it.
 - **Pages, one screen each (every page but the legal ones):** each section is a page exactly one screen tall (`100svh` minus the header), composed like a presentation slide: a heading row, then one part (`.page-fill`) that takes all the height left, so nothing leaves an empty bottom half. Pages snap firmly into place (`y mandatory`, one page per scroll or swipe). Long reading pages (Research, Toolkit, Resources) and, on phones, the inner pages snap only near a section start (`deck-soft`, `y proximity`), so a long section scrolls freely. A section that cannot fit still scrolls inside before the next turn. The film is the front cover; the closing page is the back cover, a full-bleed photo of a town (downtown Oberlin from the air, or the Chalk Walk on pages that already show the aerial); the footer follows.
 - **No page dots.** The owner removed the side rail (2026-11-16): the scroll or swipe is the turn.
@@ -187,7 +187,7 @@ Community Hub's greens on white, with lime kept rare so the next step is always 
 - **Communities (`/communities`, was "Who it's for" on the home):** tall full-bleed photo cards (place name, line and link over a dark scrim) in a row that runs to the screen's edges and scrolls sideways; round arrows either side move one card on wide screens, a swipe moves them on touch. It sits under Bring Dashboard to Your Community in the menu.
 - **No picture twice on a page.** A photo used in one place on a page is not used again on that page (the closing photo changes on pages that already show it).
 - **Document pages** (About, Pricing, Research, Story, Toolkit, Resources, Products): normal scrolling, sections separated by a hairline and clamp(3rem, 6vw, 4.5rem) of space, ending with the contact panel and footer.
-- **Product pages:** first screen pairs the product (icon, name, lede, Contact us, live link) with its live example; later sections alternate text and examples; "More products" lists the other products before the contact panel. Outside the home's three sections, products are one plain list, never sorted under Engage, Educate, Motivate and Empower (a product can serve more than one).
+- **Product pages (John and Maddie's review, 2026-12-03):** every section, on all twelve product pages, has one layout (`ProductHead` in `src/components/product-pager.tsx`): the title, with the product's icon right beside it on the first screen, runs across the full width; under it a narrow text column (about 30%) sits beside a wide column for the live example (about 70%), so the example renders at a readable size. A live presentation always has "Open full presentation" and any other live embed "Open live example"; a still picture has no link. No Contact us or Book a demo on the first screen (Contact us is in the menu), and no "More products" or contact panel at the end: the last example is followed by the footer. Outside the home's three sections, products are one plain list, never sorted under Engage, Educate, Motivate and Empower (a product can serve more than one).
 - **Breakpoints:** 640px (two columns), 768px (phone to tablet; strips become columns), 1024px (side-by-side compositions), 1100px (`nav`, `--breakpoint-nav: 68.75rem`: the full menu in the header; below it the menu is the sheet). Below 1280px the header menu tightens (smaller items, "Bring Dashboard to Your Community" on two lines) so a 1280px laptop with a scrollbar still shows it in full.
 
 ## Elevation & Depth
@@ -245,13 +245,13 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 - The product family's icons overlap with the Community Hub mark on top in the middle, and assemble outward from it (mark, then each pair) every time the row comes into view.
 
 ### Contact panel
-- A pine panel: "Bring Dashboard to Your Community", the lime line "Community engagement is community building.", Contact us, the implementation guide, the email address and the workshop photo. Ends every page.
+- A pine panel: "Bring Dashboard to Your Community", the lime line "Community engagement is community building.", Contact us, the implementation guide, the email address and the workshop photo. Ends every page except the product pages.
 
 ### Inputs
 - White, 3rem tall, 0.75rem radius, ink 50% border (visible at 3:1), leaf focus ring; errors in #b42318 under the field, wired with aria-describedby.
 
 ### Contact and booking
-- One form card with a two-option switch, "Send a message | Book a demo" (`/contact?mode=demo` opens the second). Bookings ask for a day (from tomorrow), a time window, the visitor's time zone and how to meet. Both deliver to `site.formInbox`; bookings attach a calendar file. "Book a demo" sits beside Contact us on product pages, the contact panel and the phone menu, always as the secondary button.
+- One form card with a two-option switch, "Send a message | Book a demo" (`/contact?mode=demo` opens the second). Bookings ask for a day (from tomorrow), a time window, the visitor's time zone and how to meet. Both deliver to `site.formInbox`; bookings attach a calendar file. "Book a demo" sits beside Contact us in the contact panel and the phone menu, always as the secondary button (not on product pages since 2026-12-03).
 
 ### Implementations
 - The index groups the five places under their audiences, each a photo card with its kind beside its name, "Read the story" and the live link. A place page has its breadcrumb (Home, Implementations, the place), the name and kind, a Story / Live tab pair (`?view=live`), the story with its quote and photos, previous and next places, then the contact panel. The implementation guide is a reading page: a sticky contents list, a ~73-character measure and full-width figures.
@@ -259,7 +259,7 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 ## Do's and Don'ts
 
 ### Do:
-- **Do** end every page with Contact us, and keep the lime pill the only lime on screen.
+- **Do** end every page except the product pages with Contact us (product pages go from the last example to the footer; Contact us stays in the menu), and keep the lime pill the only lime on screen.
 - **Do** show the real thing: the film, installation photos and live embeds before any description.
 - **Do** keep each home page to one idea that fits a screen; move extra items into a swipe strip on phones.
 - **Do** pause anything that moves on its own when the visitor hovers, focuses or asks for reduced motion.

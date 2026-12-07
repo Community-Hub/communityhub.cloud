@@ -96,7 +96,8 @@
 /* ---- One layout spec: every page reads these ---- */
 :root {
   --header-h: 4rem;
-  --content-w: 80rem;
+  /* 80rem up to a 1520px window, then the content keeps 84% of the width, up to 112rem (a 2560px window). */
+  --content-w: max(80rem, min(84vw, 112rem));
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --gutter-r: var(--gutter);
   --chrome-bottom: 3rem;
@@ -606,13 +607,19 @@ html:has(.doc) {
 }
 .product-detail-scroll { height: 100%; overflow-y: auto; padding: calc(var(--header-h) + 1rem) 2rem 5.5rem 1rem; }
 .product-detail-inner { width: 100%; max-width: var(--content-w); margin-inline: auto; }
+.product-head { display: flex; align-items: center; gap: clamp(0.875rem, 1.4vw, 1.25rem); margin-bottom: clamp(1.25rem, 3.5vh, 2.25rem); }
+.product-head-icon { width: clamp(2.75rem, 3.6vw, 3.5rem); height: auto; flex: none; object-fit: contain; }
+.product-head h1, .product-head h2 { text-wrap: balance; }
 .product-detail-layout { display: grid; gap: 2rem; align-items: start; }
 .product-detail-media { --card-media-h: 30rem; }
 .product-detail-media [data-box-frame] { aspect-ratio: 16 / 10; }
+/* A presentation is a 16:9 deck: its box keeps that shape, so the deck fills it with no empty bands. */
+.product-detail-media [data-box-frame][data-presentation-frame] { aspect-ratio: 16 / 9; width: min(100%, calc(var(--card-media-h) * 16 / 9)); }
+/* Community Voices: its light control bar is nearly the page's colour, so a hairline keeps the card one rounded piece. */
+.product-detail-media [data-box-frame][data-voices-frame] { box-shadow: 0 0 0 1px var(--color-line); }
 .product-detail-media [data-slider-box] { border-radius: 1.25rem; }
 .product-detail-media [data-example-title] { font-size: 0.9375rem; font-weight: 600; color: color-mix(in srgb, var(--color-ink) 70%, white); }
 .product-detail-media figcaption:not([data-has-legend]) { display: none; }
-.product-detail-media-wide { max-width: 64rem; --card-media-h: 36rem; }
 .product-detail-features { display: grid; gap: 1.75rem; margin-top: clamp(2.5rem, 5vw, 3.5rem); padding-top: clamp(2rem, 4vw, 2.75rem); border-top: 1px solid var(--color-line); }
 .product-detail-walkthrough [data-box-frame] { height: 30rem; max-height: none; aspect-ratio: auto; }
 @media (min-width: 768px) {
@@ -621,7 +628,7 @@ html:has(.doc) {
   .product-detail-walkthrough [data-box-frame] { height: 26rem; }
 }
 @media (min-width: 1024px) {
-  .product-detail-split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: clamp(2.5rem, 5vw, 4.5rem); }
+  .product-detail-split { grid-template-columns: minmax(17rem, 0.62fr) minmax(0, 1.38fr); gap: clamp(2.5rem, 4vw, 5rem); }
   .product-section-first .product-detail-split { align-items: center; }
 }
 .product-detail-controllers [data-box-frame] { height: 24rem; max-height: none; aspect-ratio: auto; }
@@ -631,6 +638,16 @@ html:has(.doc) {
   .product-detail-native [data-box-frame] { height: 24rem; max-height: none; aspect-ratio: auto; }
   .product-detail-controllers [data-box-frame] { height: 22rem; }
 }
+
+/* The demo controller's story list scrolls inside a dark phone: a light, always-drawn scrollbar shows there is more
+   below without hovering (John and Madeleine, 3 Dec 2026: "this does not show up until I roll over it"). */
+[data-controller-topics] {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.6) rgb(255 255 255 / 0.1);
+}
+[data-controller-topics]::-webkit-scrollbar { width: 8px; }
+[data-controller-topics]::-webkit-scrollbar-track { background: rgb(255 255 255 / 0.1); }
+[data-controller-topics]::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.6); border-radius: 999px; }
 
 /* Phone examples retain their natural proportions without padded media cards. */
 .phone-product-image { display: block; width: 100%; height: auto; max-height: 30rem; object-fit: contain; object-position: left top; }
@@ -645,7 +662,7 @@ html:has(.doc) {
 /* Dedicated phone product: real examples, natural image edges, shared site type. */
 .phone-page-scroll { height: 100%; overflow-y: auto; padding: calc(var(--header-h) + 1rem) 3rem 5.5rem 2rem; }
 .phone-page-inner { max-width: 72rem; margin-inline: auto; }
-.phone-page-split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 2rem; align-items: start; }
+.phone-page-split { display: grid; grid-template-columns: minmax(17rem, 0.62fr) minmax(0, 1.38fr); gap: clamp(2rem, 4vw, 5rem); align-items: start; }
 .phone-intro-photo { width: 100%; height: auto; max-height: 53dvh; object-fit: contain; object-position: left top; }
 .phone-capabilities { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
 .phone-controller-demo { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 2fr); gap: 2rem; align-items: start; margin-top: 1.5rem; }
@@ -2273,22 +2290,13 @@ main:focus {
 
 /* A product page's first screen holds the product, its example and its three features: a tighter hero so the
    whole set fits one screen. */
-.deck .product-section.page-first {
-  --card-media-h: clamp(12rem, calc(var(--page-h) - 25rem), 28rem);
-}
 .deck .product-section.page-first nav[aria-label="Breadcrumb"] {
   margin-bottom: clamp(0.75rem, 2vh, 1.5rem);
 }
-.deck .product-section.page-first .product-detail-split > :first-child > img:first-child {
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: clamp(0.75rem, 2vh, 1.25rem);
-}
 .deck .product-section.page-first .t-h1 {
-  font-size: clamp(2.25rem, 3.9vw, 3.5rem);
+  font-size: clamp(2.25rem, 3.9vw, 4.25rem);
 }
 .deck .product-section.page-first .t-lede {
-  margin-top: clamp(0.75rem, 2vh, 1.25rem);
   font-size: clamp(1.0625rem, 1.2vw, 1.1875rem);
 }
 .deck .product-section.page-first .mt-8 {
@@ -2298,8 +2306,12 @@ main:focus {
   margin-top: clamp(1.25rem, 3.5vh, 2.75rem);
   padding-top: clamp(1rem, 2.5vh, 2rem);
 }
+/* Every small heading on a product page is one size: features, LoRaWAN's path and privacy points (John, 3 Dec 2026:
+   "all of them should be consistent"). */
 .deck .product-detail-features h2,
-.deck .product-detail-features h3 {
+.deck .product-detail-features h3,
+.deck .lora-private h3,
+.deck .lora-stage-title {
   font-size: 1.0625rem;
 }
 .deck .product-detail-features p {
@@ -2307,19 +2319,11 @@ main:focus {
   font-size: 0.9375rem;
   line-height: 1.5;
 }
-@media (min-width: 1024px) {
-  .deck .product-section.page-first .product-detail-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  }
-}
 
-/* Later sections of a product page: the example gives way to the screen's height too. */
+/* Later sections of a product page: the example takes what the screen's height leaves under the title row, and never
+   less than 20rem. */
 .deck .product-section:not(.page-first) .product-detail-media {
-  --card-media-h: clamp(12rem, calc(var(--page-h) - 17.75rem), 30rem);
-}
-/* A wide example sits under its text, so its budget leaves room for the heading and lede above it. */
-.deck .product-section:not(.page-first) .product-detail-media.product-detail-media-wide {
-  --card-media-h: clamp(12rem, calc(var(--page-h) - 25rem), 36rem);
+  --card-media-h: clamp(20rem, calc(var(--page-h) - 15rem), 52rem);
 }
 /* Pictures on document and implementation screens give way to a short screen. */
 .deck .impl-place-photo {
@@ -2328,8 +2332,12 @@ main:focus {
 .deck .doc-section-block img {
   max-height: min(var(--shot-h, 30rem), max(11rem, calc(var(--page-h) - 15rem)));
 }
-.deck .product-section.page-first {
-  --card-media-h: clamp(11rem, calc(var(--page-h) - 26rem), 28rem);
+/* The first screen also holds the breadcrumbs and the three features, so its example gets a little less height. Set on
+   the section and on its example box, which otherwise keeps the general 30rem. Never under 20rem: on a short window the
+   section runs past the screen rather than shrink the example to a stamp (owner, 6 Dec 2026). */
+.deck .product-section.page-first,
+.deck .product-section.page-first .product-detail-media {
+  --card-media-h: clamp(20rem, calc(var(--page-h) - 24rem), 46rem);
 }
 
 /* LoRaWAN: the path a reading takes, from the radio to the people who use it. */
