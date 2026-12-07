@@ -171,7 +171,6 @@ export function homeEmpowerBeats(): ProductBeat[] {
                 embed: "https://oberlin.communityhub.cloud/calendar/slideshow",
                 displayFrame: "screen",
                 caption: "Community Calendar event carousel displayed on a public digital signage screen.",
-                aliases: ["midtown-cleveland-jobs-board"],
               },
               {
                 title: placeTitle("City of Oberlin", "Community Calendar on Phone App"),
@@ -180,6 +179,11 @@ export function homeEmpowerBeats(): ProductBeat[] {
                 caption: "Community Calendar viewed on a mobile phone.",
                 aliases: ["city-of-oberlin-calendar-on-a-partner-site"],
               },
+              // MidTown's live jobs board, back with the calendar (John and Madeleine, 3 Dec 2026: "it's funny that the
+              // jobs board isn't here"). Last, so the editor's saved changes to the examples before it keep their place.
+              ...item.frames
+                .filter((frame) => frame.sublocation === "Jobs board")
+                .map((frame) => ({ ...frame, aliases: ["midtown-cleveland-jobs-board"] })),
             ],
           }
         : item.id === "voices"
