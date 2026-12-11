@@ -22,7 +22,14 @@ export const EMBED_EXAMPLES: EmbedExample[] = [
 ];
 
 /** Studios' own published work, for the box on the Studios page: the stories and loops, then the Cleveland map. */
-const fromWork = (work: StudioWork): EmbedExample => ({ id: `${work.kind}-${work.slug}`, label: work.title, title: work.title, src: work.src, height: work.kind === "map" ? 640 : 560 });
+const fromWork = (work: StudioWork): EmbedExample => ({
+  id: `${work.kind}-${work.slug}`,
+  // Read the title when drawing, so an editor's change to the work's title reaches the box and the code.
+  get label() { return work.title; },
+  get title() { return work.title; },
+  src: work.src,
+  height: work.kind === "map" ? 640 : 560,
+});
 export const STUDIO_EMBED_EXAMPLES: EmbedExample[] = [...STUDIO_SHOWS, studioMap("cleveland")].map(fromWork);
 
 /** The snippet a partner pastes. Quotes in the title are escaped so the attribute stays whole. */
