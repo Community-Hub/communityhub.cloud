@@ -335,31 +335,23 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
           </p>
           <p className="t-small text-ink/70">{activeTopic.subtitle}</p>
         </div>
-        <div
-          role="group"
-          aria-label="Choose a digital sign location"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {VENUES.map((venue, idx) => {
-            const active = idx === activeVenueIndex;
-            return (
-              <button
-                key={venue.name}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectVenue(idx)}
-                className={cn(
-                  "min-h-9 rounded-full border px-3.5 py-1 text-xs font-bold transition-colors",
-                  active
-                    ? "border-pine bg-pine text-paper"
-                    : "border-pine/30 bg-field/60 text-pine hover:border-pine/60",
-                )}
-              >
+        {/* One chooser for every organization, so the list can grow and the QR code above follows the choice
+            (John, 3 Dec 2026 review at 00:35: "a pull-down menu with choices, and then the scan code should change"). */}
+        <label className="grid shrink-0 gap-1 t-small font-bold text-ink sm:min-w-64">
+          {txt.chooseOrg1}
+          <select
+            data-controller-venue
+            value={activeVenueIndex}
+            onChange={(e) => handleSelectVenue(Number(e.target.value))}
+            className="min-h-11 min-w-0 rounded border border-line bg-paper px-3 font-normal text-ink shadow-[inset_0_1px_2px_rgba(36,75,56,0.06)] focus-visible:border-pine"
+          >
+            {VENUES.map((venue, idx) => (
+              <option key={venue.community} value={idx}>
                 {venue.name}
-              </button>
-            );
-          })}
-        </div>
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div

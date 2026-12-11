@@ -161,6 +161,12 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
         frames: homeEmpowerBeats().find((b) => b.id === "voices")?.frames,
         caption: "A slideshow a partner site can show full screen, filtered by category, live.",
       },
+      {
+        label: "Embed code",
+        title: "Copy the embed code",
+        text: "Every piece of CommunityHub content has its own web address, so it can sit inside any website. Pick an example, copy its code, and paste it into your page where it should appear.",
+        embedCode: true,
+      },
       more([
         { href: "/community-calendar", label: "Community Calendar", note: "The events list partners embed" },
         { href: "/dashboard-builder", label: "Building Dashboard", note: "One building, electricity and water" },

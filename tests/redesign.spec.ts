@@ -424,6 +424,39 @@ test.describe("LoRaWAN and Studios", () => {
     await expect(page.locator("iframe[src^='https://lorawan-sensors.communityhb.tech/']")).toBeAttached();
   });
 
+  // John, 3 Dec 2026 review: one organization chooser for the controller demo, with the QR code following the choice.
+  test("the controller demo picks its organization from a dropdown and its QR code follows", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/digital-signage");
+    await ready(page);
+    const demo = page.locator("[data-controller-demo]");
+    const chooser = demo.getByLabel("Organization");
+    await expect(chooser).toHaveValue("0");
+    const qr = demo.locator("[data-controller-qr]");
+    await expect(qr).toBeVisible();
+    const before = await qr.getAttribute("src");
+    await chooser.selectOption({ label: "Great Lakes Science Center" });
+    await expect(demo.locator("figcaption")).toContainText("Great Lakes Science Center");
+    await expect.poll(() => qr.getAttribute("src")).not.toBe(before);
+  });
+
+  // John, 3 Dec 2026 review: show an example of embed code people can copy.
+  test("Web Embeddables and Studios offer embed code to copy", async ({ page }) => {
+    for (const path of ["/web-embeddables", "/studios"]) {
+      await page.goto(path);
+      await ready(page);
+      const box = page.locator("[data-embed-code]");
+      await box.scrollIntoViewIfNeeded();
+      await expect(box.locator("code")).toContainText("<iframe src=\"https://");
+      await expect(box.getByRole("button", { name: /Copy code/ })).toBeVisible();
+    }
+    await page.goto("/web-embeddables");
+    await ready(page);
+    const box = page.locator("[data-embed-code]");
+    await box.getByLabel("Example").selectOption({ label: "Jobs board" });
+    await expect(box.locator("code")).toContainText("/calendar/jobs");
+  });
+
   test("a Studios example opens inside communityhub.cloud", async ({ page }) => {
     await page.goto("/studios");
     await ready(page);

@@ -35,4 +35,6 @@ export const txt = registerText("studios", "Studios", {
   wayKind1: "Map",
   wayKind2: "Story",
   wayKind3: "Loop",
+  h24: "Put your work on a website",
+  p5: "Each published map, story or loop has its own address. Copy its code and paste it into any web page to show the live work there.",
 });

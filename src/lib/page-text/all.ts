@@ -3,6 +3,7 @@
 import "./breadcrumbs";
 import "./contactBand";
 import "./digitalSignage";
+import "./embedCode";
 import "./guardedEmbed";
 import "./home";
 import "./index";

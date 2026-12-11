@@ -9,6 +9,8 @@ import { PlayPauseButton, useAutoplay } from "@/components/play-pause";
 import { cn } from "@/lib/utils";
 import { imageSize } from "@/lib/image-dimensions";
 import { txt } from "@/lib/page-text/productPager";
+import { EmbedCode } from "@/components/embed-code";
+import { EMBED_EXAMPLES } from "@/lib/embed-examples";
 
 export type ProductSlide = {
   label: string;
@@ -36,6 +38,8 @@ export type ProductSlide = {
   features?: { title: string; body: string }[];
   steps?: { title: string; body: string }[];
   links?: { href: string; label: string; note: string }[];
+  /** Show the copyable embed code box (Web Embeddables) under the text. */
+  embedCode?: boolean;
 };
 
 function Walkthrough() {
@@ -197,6 +201,11 @@ export function ProductPager({ slides, page }: { slides: ProductSlide[]; page: s
                   </div>
                 )}
               </div>
+              {slide.embedCode && (
+                <div className="mt-6 min-w-0">
+                  <EmbedCode examples={EMBED_EXAMPLES} />
+                </div>
+              )}
               {slide.features && (
                 <ul className="product-detail-features">
                   {slide.features.map((feature) => (

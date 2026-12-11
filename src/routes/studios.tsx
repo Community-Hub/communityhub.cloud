@@ -5,6 +5,8 @@ import { AppLink } from "@/components/app-link";
 import { ProductHead } from "@/components/product-pager";
 import { FrameSlider } from "@/components/product-section";
 import { SiteFooter } from "@/components/site-footer";
+import { EmbedCode } from "@/components/embed-code";
+import { STUDIO_EMBED_EXAMPLES } from "@/lib/embed-examples";
 import type { SlideFrame } from "@/lib/content";
 import { productIcon } from "@/lib/product-icons";
 import { OPEN_STUDIO, STUDIO_MAPS, STUDIO_SHOWS, studioWorkHref, type StudioWork } from "@/lib/studios";
@@ -171,6 +173,15 @@ function Studios() {
             </div>
             <p className="mt-6 max-w-4xl text-[0.8125rem] leading-relaxed text-ink/60">
               {txt.p4}</p>
+          </div>
+        </section>
+
+        {/* John, 3 Dec 2026 review at 00:55: show people that what they make can be embedded, with code to copy. */}
+        <section id="embed-your-work" aria-labelledby="embed-title" className="product-section page page-center">
+          <div className="wrap page-body">
+            <ProductHead id="embed-title" title={txt.h24} />
+            <p className="mb-6 max-w-2xl t-body text-ink/78">{txt.p5}</p>
+            <EmbedCode examples={STUDIO_EMBED_EXAMPLES} />
           </div>
         </section>
 
