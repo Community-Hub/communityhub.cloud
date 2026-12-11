@@ -457,12 +457,16 @@ test.describe("LoRaWAN and Studios", () => {
     await expect(box.locator("code")).toContainText("/calendar/jobs");
   });
 
-  test("a Studios example opens inside communityhub.cloud", async ({ page }) => {
+  // Kusi, 11 Dec 2026: only the Cleveland air quality map is online for now (STUDIOS_ONLINE in src/lib/studios.ts).
+  test("a Studios example opens inside communityhub.cloud, and offline work is not listed", async ({ page }) => {
     await page.goto("/studios");
     await ready(page);
-    await page.getByRole("link", { name: /Air quality in Pittsburgh/ }).click();
-    await expect(page).toHaveURL(/\/studios\/view\?map=pittsburgh$/);
-    await expect(page.locator("iframe[src*='viewer.html?map=pittsburgh']")).toBeAttached();
+    await expect(page.getByRole("link", { name: /Air quality in Pittsburgh/ })).toHaveCount(0);
+    await page.getByRole("link", { name: /Air quality in Cleveland/ }).click();
+    await expect(page).toHaveURL(/\/studios\/view\?map=cleveland$/);
+    await expect(page.locator("iframe[src*='viewer.html?map=cleveland']")).toBeAttached();
+    await page.goto("/studios/view?map=pittsburgh");
+    await expect(page.getByText(/couldn’t find that map or story/)).toBeVisible();
   });
 
   test("the Products menu lists both, with no Engage, Educate or Motivate headings", async ({ page }) => {

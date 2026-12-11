@@ -27,13 +27,30 @@ const MAPS: { slug: string; title: string; meta: string }[] = [
 ];
 export const STUDIO_MAPS: StudioWork[] = MAPS.map((map) => ({ kind: "map", ...map, src: `${STUDIOS_ORIGIN}/viewer.html?map=${map.slug}` }));
 
+/**
+ * Which published works are online. Kusi, 11 Dec 2026: for now show only the Cleveland air quality map that John and
+ * the team are reviewing; Studios takes the others offline too (studios.communityhb.tech app/api/_online.js).
+ * The lists above stay whole, so their wording stays editable. To bring a work back, add its slug here; set this to
+ * null to show everything.
+ */
+export const STUDIOS_ONLINE: { show: string[]; map: string[] } | null = { show: [], map: ["cleveland"] };
+
+export function isStudioWorkOnline(work: Pick<StudioWork, "kind" | "slug">): boolean {
+  return !STUDIOS_ONLINE || STUDIOS_ONLINE[work.kind].includes(work.slug);
+}
+
+/** The online works, read when drawing so an editor's change to a title shows. */
+export const onlineStudioShows = (): StudioWork[] => STUDIO_SHOWS.filter(isStudioWorkOnline);
+export const onlineStudioMaps = (): StudioWork[] => STUDIO_MAPS.filter(isStudioWorkOnline);
+
 /** The in-site page for a published work, so it opens on communityhub.cloud. */
 export function studioWorkHref(work: StudioWork): string {
   return `/studios/view?${work.kind}=${encodeURIComponent(work.slug)}`;
 }
 
+/** An offline work is not found, so its page shows the "couldn't find" note instead of a dead frame. */
 export function findStudioWork(search: { show?: string; map?: string }): StudioWork | undefined {
-  if (search.show) return STUDIO_SHOWS.find((work) => work.slug === search.show);
-  if (search.map) return STUDIO_MAPS.find((work) => work.slug === search.map);
+  if (search.show) return onlineStudioShows().find((work) => work.slug === search.show);
+  if (search.map) return onlineStudioMaps().find((work) => work.slug === search.map);
   return undefined;
 }
