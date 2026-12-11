@@ -9,7 +9,7 @@ import { EmbedCode } from "@/components/embed-code";
 import { STUDIO_EMBED_EXAMPLES } from "@/lib/embed-examples";
 import type { SlideFrame } from "@/lib/content";
 import { productIcon } from "@/lib/product-icons";
-import { OPEN_STUDIO, STUDIO_MAPS, STUDIO_SHOWS, studioWorkHref, type StudioWork } from "@/lib/studios";
+import { OPEN_STUDIO, STUDIO_MAPS, STUDIO_SHOWS, isStudioWorkOnline, onlineStudioMaps, onlineStudioShows, studioWorkHref, type StudioWork } from "@/lib/studios";
 import { txt } from "@/lib/page-text/studios";
 
 export const Route = createFileRoute("/studios")({
@@ -29,8 +29,10 @@ export const Route = createFileRoute("/studios")({
 const show = (slug: string) => STUDIO_SHOWS.find((work) => work.slug === slug)!;
 const map = (slug: string) => STUDIO_MAPS.find((work) => work.slug === slug)!;
 
-/** The published work below plays live from Studios, inside this page. */
-const HERO_FRAMES: SlideFrame[] = [{ get title() { return txt.title2; }, caption: "", embed: show("oberlin-home-loop").src, presentation: true }];
+/** The published work below plays live from Studios, inside this page. While the home loop is offline, the Cleveland map leads. */
+const HERO_FRAMES: SlideFrame[] = isStudioWorkOnline(show("oberlin-home-loop"))
+  ? [{ get title() { return txt.title2; }, caption: "", embed: show("oberlin-home-loop").src, presentation: true }]
+  : [{ get title() { return txt.title3; }, caption: "", embed: map("cleveland").src, presentation: true }];
 
 const WAYS = [
   {
@@ -48,10 +50,16 @@ const WAYS = [
 ] as const;
 
 const WAY_FRAMES: SlideFrame[] = [
-  { get title() { return txt.title3; }, caption: "", embed: map("cleveland").src, presentation: true },
-  { get title() { return txt.title4; }, caption: "", embed: show("oberlin-geothermal").src, presentation: true },
-  { get title() { return txt.title5; }, caption: "", embed: show("cleveland-air-loop").src, presentation: true },
-];
+  { work: map("cleveland"), frame: { get title() { return txt.title3; }, caption: "", embed: map("cleveland").src, presentation: true } },
+  { work: show("oberlin-geothermal"), frame: { get title() { return txt.title4; }, caption: "", embed: show("oberlin-geothermal").src, presentation: true } },
+  { work: show("cleveland-air-loop"), frame: { get title() { return txt.title5; }, caption: "", embed: show("cleveland-air-loop").src, presentation: true } },
+].filter(({ work }) => isStudioWorkOnline(work)).map(({ frame }) => frame);
+
+/** Only online work in the embed box, so no copied code points at a page that is offline. */
+const onlineEmbedExamples = () => {
+  const online = new Set([...onlineStudioShows(), ...onlineStudioMaps()].map((work) => work.src));
+  return STUDIO_EMBED_EXAMPLES.filter((example) => online.has(example.src));
+};
 
 const STEPS = [
   { get title() { return txt.title6; }, get body() { return txt.body4; } },
@@ -153,19 +161,21 @@ function Studios() {
           <div className="wrap page-body">
             <ProductHead id="work-title" title={txt.h23} />
             <p className="mb-[clamp(1.25rem,3.5vh,2.5rem)] max-w-2xl t-body text-ink/78">{txt.p3}</p>
-            <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-              <div>
-                <h3 className="font-semibold text-ink">{txt.h31}</h3>
-                <ul className="mt-3 grid gap-2.5">
-                  {STUDIO_SHOWS.map((work) => (
-                    <WorkCard key={work.slug} work={work} />
-                  ))}
-                </ul>
-              </div>
+            <div className={onlineStudioShows().length ? "grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : "grid gap-y-6"}>
+              {onlineStudioShows().length > 0 && (
+                <div>
+                  <h3 className="font-semibold text-ink">{txt.h31}</h3>
+                  <ul className="mt-3 grid gap-2.5">
+                    {onlineStudioShows().map((work) => (
+                      <WorkCard key={work.slug} work={work} />
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div>
                 <h3 className="font-semibold text-ink">{txt.h32}</h3>
                 <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                  {STUDIO_MAPS.map((work) => (
+                  {onlineStudioMaps().map((work) => (
                     <WorkCard key={work.slug} work={work} />
                   ))}
                 </ul>
@@ -181,7 +191,7 @@ function Studios() {
           <div className="wrap page-body">
             <ProductHead id="embed-title" title={txt.h24} />
             <p className="mb-6 max-w-2xl t-body text-ink/78">{txt.p5}</p>
-            <EmbedCode examples={STUDIO_EMBED_EXAMPLES} />
+            <EmbedCode examples={onlineEmbedExamples()} />
           </div>
         </section>
 
