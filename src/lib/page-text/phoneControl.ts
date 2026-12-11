@@ -52,4 +52,5 @@ export const txt = registerText("phoneControl", "Digital Signage", {
   strong1: "Try it below — click any topic on the phone controller to switch the screen immediately to Slide 1.",
   figcaption1: "Scan to open this controller on your own phone.",
   span2: "Now playing on screen",
+  chooseOrg1: "Organization",
 });
