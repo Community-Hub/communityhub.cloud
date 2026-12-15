@@ -6,7 +6,6 @@ export type TeamMember = { id: string; name: string; role: string; image: string
 
 export const team: TeamMember[] = [
   { id: "john-petersen", name: "John Petersen", role: "Director", image: "/assets/live-team-01.jpg.webp", alt: "Portrait of John Petersen" },
-  { id: "ethan-woodfill", name: "Ethan Woodfill", role: "Project Manager", image: "/assets/live-team-02.jpg.webp", alt: "Portrait of Ethan Woodfill" },
   { id: "madeleine-faubert", name: "Madeleine Faubert", role: "Design and Media", image: "/assets/live-team-03.jpg.webp", alt: "Portrait of Madeleine Faubert" },
   { id: "gaurav-bora", name: "Gaurav Bora", role: "Software Engineer", image: "/assets/live-team-04.jpg", alt: "Portrait of Gaurav Bora" },
   { id: "pratyush-bharti", name: "Pratyush Bharti", role: "Software Engineer", image: "/assets/live-team-05.jpg.webp", alt: "Portrait of Pratyush Bharti" },

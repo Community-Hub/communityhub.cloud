@@ -333,14 +333,14 @@ test.describe("finding your way", () => {
     const people = await team.locator("li").evaluateAll((els) => els.map((el) => [...el.querySelectorAll("p")].map((p) => p.textContent?.trim()).join(", ")));
     expect(people).toEqual([
       "John Petersen, Director",
-      "Ethan Woodfill, Project Manager",
       "Madeleine Faubert, Design and Media",
       "Gaurav Bora, Software Engineer",
       "Pratyush Bharti, Software Engineer",
       "Hitesh Jangid, Software Engineer",
     ]);
     // The photos load as the section comes into view.
-    await expect.poll(() => team.locator("img").evaluateAll((els) => els.length === 6 && els.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await expect(team.locator("img")).toHaveCount(people.length);
+    await expect.poll(() => team.locator("img").evaluateAll((els) => els.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
     // Already on About: the same link scrolls there without a page change.
     await page.evaluate(() => window.scrollTo(0, 0));
     await nav.getByRole("button", { name: "About Us" }).click();
