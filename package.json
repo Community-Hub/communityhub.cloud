@@ -1,7 +1,10 @@
 {
   "name": "community-hub-website",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/lib/page-text/*.ts",
+    "./src/lib/bring-guide.ts"
+  ],
   "type": "module",
   "overrides": {
     "nf3": "0.3.17"
