@@ -2,6 +2,7 @@
 // must list and check every entry. The browser never imports it: there each file loads with its own page.
 import "./breadcrumbs";
 import "./contactBand";
+import "./controllerChapters";
 import "./digitalSignage";
 import "./embedCode";
 import "./guardedEmbed";
