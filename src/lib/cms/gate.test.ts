@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { adminEmails, isAdminEmail, adminOrigin, useSecureCookies, codeOutbox, authSecret, isAdminHost } from "./env.ts";
 import { isOwnBlobUrl, checkValue } from "./validate.ts";
 import { readBodyLimited } from "./body.ts";
-import { gate, hardenEditorResponse, hasEditorCookie } from "./gate.server.ts";
+import { cachePublicPage, gate, hardenEditorResponse, hasEditorCookie, PAGE_CACHE } from "./gate.server.ts";
 
 const KEYS = ["ADMIN_EMAILS", "ADMIN_HOST", "NODE_ENV", "CMS_OTP_OUTBOX", "BETTER_AUTH_SECRET", "BLOB_READ_WRITE_TOKEN"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -140,6 +140,19 @@ describe("host routing", () => {
     assert.equal(pub.headers.get("cache-control"), "public, max-age=0, s-maxage=60");
     assert.equal(pub.headers.get("vercel-cdn-cache-control"), null);
     assert.equal(pub.headers.get("content-security-policy"), null);
+  });
+  it("the CDN may keep a public page, and nothing that belongs to the editor, failed or has its own rule", () => {
+    set({ ADMIN_HOST: "admin.example.org", NODE_ENV: "production" });
+    const cached = (host: string, status = 200, headers: Record<string, string> = {}) => {
+      const response = new Response("x", { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
+      cachePublicPage(req(host, "/pricing"), response);
+      return [response.headers.get("cache-control"), response.headers.get("vercel-cache-tag")];
+    };
+    assert.deepEqual(cached("www.example.org"), [PAGE_CACHE, "cms"]);
+    assert.deepEqual(cached("admin.example.org"), [null, null]);
+    assert.deepEqual(cached("www.example.org", 404), [null, null]);
+    assert.deepEqual(cached("www.example.org", 200, { "content-type": "application/json" }), [null, null]);
+    assert.deepEqual(cached("www.example.org", 200, { "cache-control": "no-store" }), ["no-store", null]);
   });
   it("links cannot start //, /\\ or /\\evil", () => {
     for (const bad of ["/\\evil.com", "//evil.com", "/\\/evil.com"]) {

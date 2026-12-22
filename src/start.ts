@@ -9,12 +9,13 @@ const hostRouting = createMiddleware({ type: "request" }).server(async ({ reques
   if (health) return health;
   const legacy = legacyRedirect(request);
   if (legacy) return legacy;
-  const { gate, hardenEditorResponse } = await import("@/lib/cms/gate.server");
+  const { cachePublicPage, gate, hardenEditorResponse } = await import("@/lib/cms/gate.server");
   const early = gate(request);
   if (early) return early;
   const result = await next();
   try {
     hardenEditorResponse(request, result.response);
+    cachePublicPage(request, result.response);
   } catch {
     // headers on this response are immutable; the editor routes set their own
   }

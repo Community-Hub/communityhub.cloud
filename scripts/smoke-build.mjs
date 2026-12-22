@@ -13,6 +13,7 @@
  *   npm run test:smoke            (set SMOKE_SKIP_BUILD=1 to reuse the existing build)
  */
 import { spawn, spawnSync } from "node:child_process";
+import { request as httpRequest } from "node:http";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -103,7 +104,11 @@ try {
   for (const path of PAGES) {
     const res = await req(path);
     if (!res || res.status !== 200) fail(`${path} returned ${res?.status ?? 0}`);
-    else await res.arrayBuffer();
+    else {
+      // The CDN keeps public pages for a minute, and an edit purges them by this tag.
+      if (!/\bs-maxage=60\b/.test(res.headers.get("cache-control") ?? "") || res.headers.get("vercel-cache-tag") !== "cms") fail(`${path} lost its page cache headers (cache-control: ${res.headers.get("cache-control")})`);
+      await res.arrayBuffer();
+    }
   }
 
   // The privacy policy Google reviews: its own "Last updated" date (the terms keep theirs) and the
@@ -154,6 +159,30 @@ try {
     if (!res || res.status !== 404) { fail(`${path} is not 404 on the public host`); continue; }
     if (!noStore(res)) fail(`${path} is not no-store (cache-control: ${res.headers.get("cache-control")})`);
     await res.arrayBuffer();
+  }
+
+  // On the editor host nothing may be stored by any cache, the site's own pages included. A second server, with an editor
+  // host set; the cookie only has to be there for a page to be drawn (see gate.server.ts), so no sign-in is needed.
+  {
+    const port = String(Number(PORT) + 1);
+    const host = `admin.localhost:${port}`;
+    const editor = spawn("node", [".output/server/index.mjs"], { env: { ...env, PORT: port, ADMIN_HOST: host, ADMIN_EMAILS: "editor@example.test", BETTER_AUTH_SECRET: "smoke-secret-smoke-secret-smoke-secret-0" }, stdio: "ignore" });
+    const get = (path, headers) =>
+      new Promise((resolve) => {
+        const r = httpRequest({ host: "127.0.0.1", port, path, headers }, (res) => res.resume().on("end", () => resolve(res)));
+        r.on("error", () => resolve(null)).end();
+      });
+    const cookie = "cms.session_token=smoke";
+    try {
+      for (let i = 0; i < 60 && !(await get("/healthz", { host })); i += 1) await sleep(250);
+      for (const [path, headers, expected] of [["/pricing", { host, cookie }, 200], ["/digital-signage", { host, cookie }, 200], ["/pricing", { host }, 404], ["/", { host }, 302], ["/admin", { host }, 200], ["/api/cms/overview", { host }, 401]]) {
+        const res = await get(path, headers);
+        if (res?.statusCode !== expected) fail(`editor host: ${path} returned ${res?.statusCode ?? 0}, expected ${expected}`);
+        else if (res.headers["cache-control"] !== "no-store") fail(`editor host: ${path} may be cached (cache-control: ${res.headers["cache-control"]})`);
+      }
+    } finally {
+      editor.kill("SIGTERM");
+    }
   }
 
   await sleep(3000); // a crash from an unhandled rejection lands a moment after the first requests

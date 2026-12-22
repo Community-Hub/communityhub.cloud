@@ -133,7 +133,7 @@ test("after signing in the editor is on the site itself, with the editing bar", 
   // The site's pages on the editor host are never cacheable and may show the live examples in frames.
   const res = await page.request.get(`${ADMIN}/pricing`);
   expect(res.status()).toBe(200);
-  expect(res.headers()["cache-control"]).toBe("no-store");
+  for (const name of ["cache-control", "cdn-cache-control", "vercel-cdn-cache-control"]) expect(res.headers()[name], name).toBe("no-store");
   expect(res.headers()["content-security-policy"]).toContain("frame-src https:");
   expect(res.headers()["x-robots-tag"]).toContain("noindex");
 });

@@ -110,9 +110,9 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
   if (!editorHost && !isEditorPath(path)) return response;
   const editorPath = isEditorPath(path);
   // Nothing on the editor host may sit in a shared cache: a page drawn for a signed-in editor must never be handed
-  // to the next visitor, who would get it without passing the gate. On Vercel the site-wide page rule
-  // (vite.config.ts routeRules, "s-maxage=60") is applied at the edge and replaces this response's Cache-Control, so
-  // the CDN's own headers say it too: Vercel obeys them before Cache-Control and no route rule sets them.
+  // to the next visitor, who would get it without passing the gate. Cache-Control speaks to browsers and every cache;
+  // the other two are the CDN's own headers, which Vercel obeys first, in case a path rule ever replaces Cache-Control
+  // again (the site-wide one did until 22 Dec 2026).
   if (editorHost || editorPath) {
     response.headers.set("cache-control", "no-store");
     response.headers.set("cdn-cache-control", "no-store");
@@ -124,4 +124,19 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
   response.headers.set("x-robots-tag", "noindex, nofollow");
   response.headers.set("referrer-policy", "same-origin");
   return response;
+}
+
+/**
+ * Pages are the same for every visitor, so a CDN in front can serve them and refresh in the background. One minute: the
+ * editor runs on its own Vercel project, so its purge of everything tagged "cms" (see service.server.ts) may not reach
+ * the public one, and an edit has to show on the site soon after it is saved.
+ */
+export const PAGE_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=86400";
+
+/** Lets the CDN keep a public page. Never on a host that serves the editor, an error, or a response with its own rule. */
+export function cachePublicPage(request: Request, response: Response): void {
+  if (isAdminHost(request) || response.status !== 200 || response.headers.has("cache-control")) return;
+  if (!response.headers.get("content-type")?.startsWith("text/html")) return;
+  response.headers.set("cache-control", PAGE_CACHE);
+  response.headers.set("vercel-cache-tag", "cms");
 }
