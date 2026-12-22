@@ -7,13 +7,19 @@ const hostRouting = createMiddleware({ type: "request" }).server(async ({ reques
   const { healthResponse, legacyRedirect } = await import("@/lib/legacy-redirects");
   const health = healthResponse(request);
   if (health) return health;
-  const { cachePublicPage, gate, hardenEditorResponse } = await import("@/lib/cms/gate.server");
+  const { cachePublicPage, gate, hardenEditorResponse, neverStore, takePendingHeaders } = await import("@/lib/cms/gate.server");
   const legacy = legacyRedirect(request);
-  if (legacy) return hardenEditorResponse(request, legacy); // on the editor host these are not kept either
+  if (legacy) {
+    hardenEditorResponse(request, legacy); // on the editor host these are not kept either
+    cachePublicPage(request, legacy); // nor one that carries a visitor's words
+    return legacy;
+  }
   const early = gate(request);
   if (early) return early;
   const result = await next();
+  const { getResponseHeaders } = await import("@tanstack/react-start/server");
   try {
+    takePendingHeaders(result.response, getResponseHeaders() as Headers);
     hardenEditorResponse(request, result.response);
     cachePublicPage(request, result.response);
   } catch {
@@ -23,7 +29,7 @@ const hostRouting = createMiddleware({ type: "request" }).server(async ({ reques
   // a shared cache must not store or reuse a 4xx/5xx page for this URL.
   if (result.response.status >= 400) {
     try {
-      result.response.headers.set("cache-control", "no-store");
+      neverStore(result.response);
     } catch {
       // immutable headers; the gate's own 404s already send no-store
     }

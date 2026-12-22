@@ -134,17 +134,41 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
  */
 export const PAGE_CACHE = "public, max-age=0, s-maxage=60";
 
+/** The CDN's own headers. Vercel obeys them before Cache-Control, the more specific one first. */
+const CDN_RULES = ["vercel-cdn-cache-control", "cdn-cache-control"];
+
 /**
- * Lets the CDN keep a public page. Never on a host that serves the editor, nor an error, a response with its own rule,
- * one that sets a cookie, or an address with a query: /contact?message=... draws the visitor's own words into the form.
+ * Moves headers set through the framework (setCookie, setResponseHeader) onto the response. It would add them after the
+ * rules below have run, so a cookie could slip onto a stored page or a public rule replace no-store.
+ */
+export function takePendingHeaders(response: Response, pending: Headers): void {
+  const set = [...pending];
+  for (const [name] of set) if (name !== "set-cookie") response.headers.delete(name);
+  for (const [name, value] of set) response.headers.append(name, value);
+  for (const [name] of set) pending.delete(name);
+}
+
+/** No cache may store this response, whatever rule it came with. A rule that already says no-store stays as it is. */
+export function neverStore(response: Response): void {
+  const { headers } = response;
+  const strict = (name: string) => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(headers.get(name) ?? "");
+  if (!strict("cache-control")) headers.set("cache-control", "private, no-store");
+  for (const name of CDN_RULES) if (headers.has(name) && !strict(name)) headers.set(name, "no-store");
+  headers.delete("vercel-cache-tag");
+}
+
+/**
+ * Lets the CDN keep a public page. Never on a host that serves the editor, nor an error or a response with its own rule.
+ * What belongs to one visitor is stored nowhere, even if it came with a public rule of its own: a response that sets a
+ * cookie, and a page or redirect whose address has a query, since /contact?message=... draws the visitor's own words
+ * into the form (and /contact-us?message=... carries them there).
  */
 export function cachePublicPage(request: Request, response: Response): void {
-  if (isAdminHost(request) || response.status !== 200 || response.headers.has("cache-control")) return;
-  if (!response.headers.get("content-type")?.startsWith("text/html")) return;
-  if (new URL(request.url).search || response.headers.has("set-cookie")) {
-    response.headers.set("cache-control", "private, no-store");
-    return;
-  }
-  response.headers.set("cache-control", PAGE_CACHE);
-  response.headers.set("vercel-cache-tag", "cms");
+  if (isAdminHost(request)) return;
+  const { headers, status } = response;
+  const html = headers.get("content-type")?.startsWith("text/html") ?? false;
+  if (headers.has("set-cookie") || (new URL(request.url).search && (html || headers.has("location")))) return neverStore(response);
+  if (status !== 200 || !html || ["cache-control", ...CDN_RULES].some((name) => headers.has(name))) return;
+  headers.set("cache-control", PAGE_CACHE);
+  headers.set("vercel-cache-tag", "cms");
 }

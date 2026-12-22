@@ -122,6 +122,12 @@ try {
   if (!(await started?.text())?.includes("smoke-visitor-words")) fail("/contact no longer starts the message from its address; this check needs another page");
   if (!noStore(started)) fail(`/contact with a message may be cached (cache-control: ${started?.headers.get("cache-control")})`);
 
+  for (const path of ["/contact-us?message=smoke-visitor-words", "/contact.html?message=smoke-visitor-words", "/contact/?message=smoke-visitor-words"]) {
+    const res = await req(path);
+    if (!res?.headers.get("location")?.includes("smoke-visitor-words")) fail(`${path} does not carry its message on`);
+    if (!noStore(res)) fail(`${path} may be cached (cache-control: ${res?.headers.get("cache-control")})`);
+  }
+
   // The privacy policy Google reviews: its own "Last updated" date (the terms keep theirs) and the
   // disconnect and retention wording that matches how Data Hub works since the December 2026 change.
   const privacy = await (await req("/privacy-policy"))?.text();
