@@ -13,7 +13,8 @@
  *   npm run test:smoke            (set SMOKE_SKIP_BUILD=1 to reuse the existing build)
  */
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const PORT = process.env.SMOKE_PORT || "4191";
 // All public routes; must match PUBLIC_ROUTES in src/lib/legacy-redirects.ts
@@ -45,6 +46,32 @@ if (!process.env.SMOKE_SKIP_BUILD) {
   if (build.status !== 0) {
     fail("build failed");
     process.exit(1);
+  }
+}
+
+// The editor lists only the wording its own code loads. The bundler once dropped src/lib/page-text/all.ts from the built
+// server (imported only for its effect, see "sideEffects" in package.json), so about 670 texts could not be clicked on the
+// live editor while everything worked in dev. Follow the content service's imports and look for every file of wording.
+{
+  const dir = ".output/server/_ssr";
+  const service = readdirSync(dir).filter((f) => f.endsWith(".mjs")).map((f) => join(dir, f)).find((f) => readFileSync(f, "utf8").includes("[cms] could not purge the page cache"));
+  if (!service) fail("the content service is not in the build");
+  else {
+    const seen = new Set();
+    let code = "";
+    for (const queue = [service]; queue.length; ) {
+      const file = queue.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const text = readFileSync(file, "utf8");
+      code += text;
+      for (const m of text.matchAll(/^(?:import|export)\s*(?:[^"'()]*?\bfrom\s*)?["'](\.[^"']+\.mjs)["']/gm)) queue.push(join(dirname(file), m[1]));
+    }
+    for (const file of readdirSync("src/lib/page-text").map((f) => join("src/lib/page-text", f))) {
+      const name = /= registerText\("([^"]+)"/.exec(readFileSync(file, "utf8"))?.[1];
+      if (name && !code.includes(`registerText("${name}"`)) fail(`the editor cannot list the wording in ${file}`);
+    }
+    if (!/name: "bringGuide",/.test(code)) fail("the editor cannot list the wording in src/lib/bring-guide.ts");
   }
 }
 
