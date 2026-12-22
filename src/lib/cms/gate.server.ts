@@ -127,16 +127,24 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
 }
 
 /**
- * Pages are the same for every visitor, so a CDN in front can serve them and refresh in the background. One minute: the
- * editor runs on its own Vercel project, so its purge of everything tagged "cms" (see service.server.ts) may not reach
- * the public one, and an edit has to show on the site soon after it is saved.
+ * Pages are the same for every visitor, so a CDN in front can serve them. For one minute and no longer: the editor runs
+ * on its own Vercel project, and a purge only clears the project it runs in (see service.server.ts), so running out is
+ * the only thing that takes an old page off the public site. No stale-while-revalidate here: it lets the CDN hand out
+ * the expired page once more, to the first visitor in each region, however long ago the edit was saved.
  */
-export const PAGE_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=86400";
+export const PAGE_CACHE = "public, max-age=0, s-maxage=60";
 
-/** Lets the CDN keep a public page. Never on a host that serves the editor, an error, or a response with its own rule. */
+/**
+ * Lets the CDN keep a public page. Never on a host that serves the editor, nor an error, a response with its own rule,
+ * one that sets a cookie, or an address with a query: /contact?message=... draws the visitor's own words into the form.
+ */
 export function cachePublicPage(request: Request, response: Response): void {
   if (isAdminHost(request) || response.status !== 200 || response.headers.has("cache-control")) return;
   if (!response.headers.get("content-type")?.startsWith("text/html")) return;
+  if (new URL(request.url).search || response.headers.has("set-cookie")) {
+    response.headers.set("cache-control", "private, no-store");
+    return;
+  }
   response.headers.set("cache-control", PAGE_CACHE);
   response.headers.set("vercel-cache-tag", "cms");
 }

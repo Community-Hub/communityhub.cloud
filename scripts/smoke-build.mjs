@@ -83,13 +83,15 @@ for (const stream of [server.stdout, server.stderr]) stream.on("data", (d) => (o
 server.on("exit", (code) => (exited = code ?? "signal"));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const req = async (path) => {
+const req = async (path, headers) => {
   try {
-    return await fetch(`http://127.0.0.1:${PORT}${path}`, { redirect: "manual" });
+    return await fetch(`http://127.0.0.1:${PORT}${path}`, { redirect: "manual", headers });
   } catch {
     return null;
   }
 };
+/** A page without the moment it was drawn, which the router writes into it. */
+const samePage = (html) => html?.replace(/\bu:\d{13}\b/g, "u:0");
 const status = async (path) => (await req(path))?.status ?? 0;
 
 try {
@@ -105,11 +107,20 @@ try {
     const res = await req(path);
     if (!res || res.status !== 200) fail(`${path} returned ${res?.status ?? 0}`);
     else {
-      // The CDN keeps public pages for a minute, and an edit purges them by this tag.
-      if (!/\bs-maxage=60\b/.test(res.headers.get("cache-control") ?? "") || res.headers.get("vercel-cache-tag") !== "cms") fail(`${path} lost its page cache headers (cache-control: ${res.headers.get("cache-control")})`);
-      await res.arrayBuffer();
+      // The CDN keeps public pages for a minute and never hands out an expired one (see PAGE_CACHE in gate.server.ts).
+      const rule = res.headers.get("cache-control") ?? "";
+      if (!/\bs-maxage=60\b/.test(rule) || /stale-/.test(rule) || res.headers.get("vercel-cache-tag") !== "cms") fail(`${path} has the wrong page cache headers (cache-control: ${rule})`);
+      // One stored page goes to everyone, so it must not depend on who asks or leave a cookie.
+      const visitor = await req(path, { cookie: "cms.session_token=smoke; __Secure-cms.session_token=smoke; visitor=smoke", "accept-language": "fr", "user-agent": "smoke-visitor", "x-forwarded-for": "203.0.113.9", "x-forwarded-host": "admin.localhost" });
+      if (res.headers.has("set-cookie") || visitor?.headers.has("set-cookie")) fail(`${path} sets a cookie on a page the CDN keeps`);
+      if (samePage(await res.text()) !== samePage(await visitor?.text())) fail(`${path} is not the same page for every visitor`);
     }
   }
+
+  // Words in the address are drawn into the page (a link can start the message), so it is never kept.
+  const started = await req("/contact?message=smoke-visitor-words");
+  if (!(await started?.text())?.includes("smoke-visitor-words")) fail("/contact no longer starts the message from its address; this check needs another page");
+  if (!noStore(started)) fail(`/contact with a message may be cached (cache-control: ${started?.headers.get("cache-control")})`);
 
   // The privacy policy Google reviews: its own "Last updated" date (the terms keep theirs) and the
   // disconnect and retention wording that matches how Data Hub works since the December 2026 change.
@@ -175,10 +186,19 @@ try {
     const cookie = "cms.session_token=smoke";
     try {
       for (let i = 0; i < 60 && !(await get("/healthz", { host })); i += 1) await sleep(250);
-      for (const [path, headers, expected] of [["/pricing", { host, cookie }, 200], ["/digital-signage", { host, cookie }, 200], ["/pricing", { host }, 404], ["/", { host }, 302], ["/admin", { host }, 200], ["/api/cms/overview", { host }, 401]]) {
+      const checks = [
+        ...PAGES.map((path) => [path, { host, cookie }, 200]),
+        ["/contact?message=smoke", { host, cookie }, 200], ["/pricing", { host: host.toUpperCase(), cookie }, 200],
+        ["/not-a-page", { host, cookie }, 404], ["/pricing", { host }, 404], ["/", { host }, 302], ["/sitemap.xml", { host, cookie }, 200],
+        ["/home", { host }, 301], ["/pricing.html", { host, cookie }, 301], ["/healthz", { host }, 200],
+        ["/admin", { host }, 200], ["/admin/", { host }, null], ["/ADMIN", { host }, null], ["/%61dmin", { host }, null], ["/admin/nothing", { host }, null],
+        ["/api/cms/overview", { host }, 401], ["/api/cms/session", { host }, null], ["/api/cms/nothing", { host }, null], ["/api/cms-auth/get-session", { host }, null],
+      ];
+      for (const [path, headers, expected] of checks) {
         const res = await get(path, headers);
-        if (res?.statusCode !== expected) fail(`editor host: ${path} returned ${res?.statusCode ?? 0}, expected ${expected}`);
-        else if (res.headers["cache-control"] !== "no-store") fail(`editor host: ${path} may be cached (cache-control: ${res.headers["cache-control"]})`);
+        if (!res || (expected && res.statusCode !== expected)) fail(`editor host: ${path} returned ${res?.statusCode ?? 0}, expected ${expected}`);
+        // With no database here sign-in fails with a bare 500, which Vercel never keeps.
+        else if (res.statusCode < 500 && res.headers["cache-control"] !== "no-store") fail(`editor host: ${path} may be cached (cache-control: ${res.headers["cache-control"]})`);
       }
     } finally {
       editor.kill("SIGTERM");

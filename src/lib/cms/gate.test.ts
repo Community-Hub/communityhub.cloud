@@ -143,9 +143,9 @@ describe("host routing", () => {
   });
   it("the CDN may keep a public page, and nothing that belongs to the editor, failed or has its own rule", () => {
     set({ ADMIN_HOST: "admin.example.org", NODE_ENV: "production" });
-    const cached = (host: string, status = 200, headers: Record<string, string> = {}) => {
+    const cached = (host: string, status = 200, headers: Record<string, string> = {}, path = "/pricing") => {
       const response = new Response("x", { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
-      cachePublicPage(req(host, "/pricing"), response);
+      cachePublicPage(req(host, path), response);
       return [response.headers.get("cache-control"), response.headers.get("vercel-cache-tag")];
     };
     assert.deepEqual(cached("www.example.org"), [PAGE_CACHE, "cms"]);
@@ -153,6 +153,26 @@ describe("host routing", () => {
     assert.deepEqual(cached("www.example.org", 404), [null, null]);
     assert.deepEqual(cached("www.example.org", 200, { "content-type": "application/json" }), [null, null]);
     assert.deepEqual(cached("www.example.org", 200, { "cache-control": "no-store" }), ["no-store", null]);
+    // A visitor's own words in the address are drawn into the page, and a cookie belongs to one visitor.
+    assert.deepEqual(cached("www.example.org", 200, {}, "/contact?message=my+own+words"), ["private, no-store", null]);
+    assert.deepEqual(cached("www.example.org", 200, { "set-cookie": "a=b" }), ["private, no-store", null]);
+  });
+  it("a saved edit is on the public site within a minute, though the editor's purge cannot reach its cache", () => {
+    // How Vercel's CDN reads Cache-Control: fresh for s-maxage, then the old page once more while stale-while-revalidate lasts.
+    const seconds = (name: string) => Number(new RegExp(`(?:^|[ ,])${name}=(\\d+)`).exec(PAGE_CACHE)?.[1] ?? 0);
+    const stored = { at: 0, words: "old" };
+    const visit = (now: number, live: string) => {
+      const age = now - stored.at;
+      const shown = age < seconds("s-maxage") + seconds("stale-while-revalidate") ? stored.words : live;
+      if (age >= seconds("s-maxage")) Object.assign(stored, { at: now, words: live });
+      return shown;
+    };
+    assert.equal(visit(30, "old"), "old");
+    // Saved at 31 seconds, no purge. Nobody comes by until the minute is up, or for hours.
+    assert.equal(visit(60, "new"), "new");
+    Object.assign(stored, { at: 0, words: "old" });
+    assert.equal(visit(6 * 3600, "new"), "new");
+    assert.ok(seconds("s-maxage") > 0 && seconds("s-maxage") <= 60);
   });
   it("links cannot start //, /\\ or /\\evil", () => {
     for (const bad of ["/\\evil.com", "//evil.com", "/\\/evil.com"]) {

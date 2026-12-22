@@ -7,9 +7,9 @@ const hostRouting = createMiddleware({ type: "request" }).server(async ({ reques
   const { healthResponse, legacyRedirect } = await import("@/lib/legacy-redirects");
   const health = healthResponse(request);
   if (health) return health;
-  const legacy = legacyRedirect(request);
-  if (legacy) return legacy;
   const { cachePublicPage, gate, hardenEditorResponse } = await import("@/lib/cms/gate.server");
+  const legacy = legacyRedirect(request);
+  if (legacy) return hardenEditorResponse(request, legacy); // on the editor host these are not kept either
   const early = gate(request);
   if (early) return early;
   const result = await next();
