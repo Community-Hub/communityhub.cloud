@@ -19,13 +19,15 @@
  * goes anywhere else they are taken out or, at worst, show as nothing. A visible mark could turn up as stray symbols.
  */
 
-/** Marked shape: italic switches on or off here. (U+2061 and U+2064 are invisible and never allow a line break.) */
+/** Marked shape: italic switches on or off here. (U+2061, U+2062 and U+2064 are invisible and never allow a line break.) */
 export const ITALIC = "⁡";
+/** Marked shape: an editor deleted this wording. What it stood in is not drawn at all (src/lib/jsx/rich.ts). */
+export const DELETED = "⁢";
 /** Marked shape: bold switches on or off here. */
 export const BOLD = "⁤";
 
-const MARK = /[⁡⁤]/;
-const MARKS = /[⁡⁤]/g;
+const MARK = /[⁡⁢⁤]/;
+const MARKS = /[⁡⁢⁤]/g;
 export const hasMarks = (text: string): boolean => MARK.test(text);
 export const stripMarks = (text: string): string => (MARK.test(text) ? text.replace(MARKS, "") : text);
 
@@ -45,7 +47,7 @@ export const numberOf = (bits: string): number => parseInt([...bits].map((c) => 
  * Takes the site's own invisible characters out of text that came from outside (typed, pasted, or copied off a page
  * of the editor, which carries the tags). They must never be saved.
  */
-export const stripInvisible = (text: string): string => text.replace(TAG, "").replace(/[⁡⁣⁤]/g, "");
+export const stripInvisible = (text: string): string => text.replace(TAG, "").replace(/[⁡-⁤]/g, "");
 
 export interface Run {
   text: string;
@@ -118,7 +120,8 @@ export function storedOf(runs: readonly Run[]): string {
 }
 
 /** Marked wording (as it sits in the page's content) as pieces. */
-export function runsOfMarked(marked: string): Run[] {
+export function runsOfMarked(given: string): Run[] {
+  const marked = given.includes(DELETED) ? given.replaceAll(DELETED, "") : given;
   const runs: Run[] = [];
   let bold = false;
   let italic = false;
@@ -137,6 +140,7 @@ export function runsOfMarked(marked: string): Run[] {
 
 /** Stored wording as it sits in the page's content. Text with no bold or italic comes back as it was. */
 export function toMarked(stored: string): string {
+  if (stored === "") return DELETED;
   if (!stored.includes("<")) return stored;
   let out = "";
   let bold = false;
@@ -157,6 +161,9 @@ export function toMarked(stored: string): string {
   if (italic) out += ITALIC;
   return out;
 }
+
+/** True when a marked text says nothing because an editor deleted its wording. */
+export const isDeleted = (marked: string): boolean => marked.includes(DELETED) && !stripMarks(marked).trim();
 
 /** What a stored wording says, with no bold or italic. */
 export const plainOf = (stored: string): string => (stored.includes("<") ? stored.replace(TOKEN, "") : stored);

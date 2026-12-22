@@ -66,7 +66,8 @@ export function checkValue(kind: SlotKind, raw: unknown, def = ""): string {
   switch (kind) {
     case "text": {
       const v = canonical(value);
-      if (!plainOf(v).trim()) throw new CmsError("Text cannot be empty. Use Reset to go back to the original.");
+      // An empty text means the editor deleted it (John and Madeleine, 17 Dec 2026).
+      if (!plainOf(v).trim()) return "";
       if (v.length > MAX_TEXT) throw new CmsError(`Text is too long (limit ${MAX_TEXT} characters).`);
       return v;
     }

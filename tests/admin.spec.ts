@@ -214,6 +214,42 @@ test("edit on the page: wording that belongs to one page, a list in it, and the 
   await card.getByRole("button", { name: "Close" }).click();
 });
 
+// John and Madeleine, 17 Dec 2026: "I couldn't click on it" (this introduction), and "can we just delete it?"
+test("edit on the page: the Digital Signage introduction can be edited, deleted and brought back", async ({ page, browser }) => {
+  await page.goto(`${ADMIN}/digital-signage`);
+  await expect(page.getByTestId("page-edit-hint")).toHaveText("Click any wording to change it.");
+  const demo = page.locator("[data-controller-demo]");
+  const bold = demo.locator("p strong").first();
+  await expect(bold).toHaveAttribute("data-cms-edit", "");
+  await bold.click();
+  const card = page.getByTestId("page-edit-card");
+  await expect(card).toHaveAttribute("data-key", "text.phoneControl.strong1");
+  await page.getByTestId("page-edit-delete").click();
+  await expect(card.getByRole("status")).toContainText("Deleted.");
+  await expect.poll(async () => seen(await bold.textContent())).toBe("(deleted text)");
+
+  // Gone for a visitor: no words, no empty element, nothing invisible left behind.
+  const visitor = await (await browser.newContext()).newPage();
+  const problems: string[] = [];
+  visitor.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  await visitor.goto(`${PUBLIC}/digital-signage`);
+  const shown = visitor.locator("[data-controller-demo]");
+  await expect(shown.locator("p", { hasText: "At a digital sign" })).toBeVisible();
+
+  await expect(shown.locator("p strong")).toHaveCount(0);
+  await expect(visitor.getByText("(deleted text)")).toHaveCount(0);
+  expect(problems.filter((e) => /hydrat|did not match|mismatch/i.test(e))).toEqual([]);
+
+  await card.getByRole("button", { name: "Close" }).click();
+  await bold.click();
+  await page.getByTestId("page-edit-reset").click();
+  await expect(card.getByRole("status")).toContainText("original wording");
+  await expect.poll(async () => seen(await bold.textContent())).toContain("Try it here.");
+  await visitor.reload();
+  await expect(shown.locator("p strong").first()).toContainText("Try it here.");
+  await visitor.context().close();
+});
+
 test("edit on the page: italic for a whole wording, bold for a few words of it, here and on the public site", async ({ page, browser }) => {
   // What John asked to see (22 Nov 2026): the mission statement on the home page in italics.
   await page.goto(`${ADMIN}/`);
@@ -364,7 +400,7 @@ test("edit on the page: every piece of wording on these pages can be clicked", a
       }
       return out;
     });
-  for (const path of ["/", "/about", "/pricing", "/contact", "/implementations/midtown-cleveland", "/studios", "/phone-app", "/terms-of-service", "/bring-dashboard-to-your-community"]) {
+  for (const path of ["/", "/about", "/pricing", "/contact", "/implementations/midtown-cleveland", "/studios", "/phone-app", "/digital-signage", "/web-embeddables", "/lorawan", "/implementations", "/research", "/terms-of-service", "/bring-dashboard-to-your-community"]) {
     await page.goto(`${ADMIN}${path}`);
     // The long pages take a moment to load their wording and draw again with it.
     await expect(page.getByTestId("page-edit-hint"), path).toHaveText("Click any wording to change it.", { timeout: 20_000 });
@@ -502,12 +538,12 @@ test("a revision can be restored from history", async ({ page, request }) => {
   expect((await csrfPost(page, "/api/cms/reset", { key: slot.key })).status()).toBe(200);
 });
 
-test("text edits are validated: empty, too long, control characters, bad links", async ({ page }) => {
+test("text edits are validated: too long, control characters, bad links", async ({ page }) => {
   await openEditor(page);
   const { slots } = await overview(page);
   const text = slots.find((s) => s.kind === "text")!;
   const link = slots.find((s) => s.kind === "link")!;
-  for (const value of ["   ", "x".repeat(2001), "a\u0000b"]) {
+  for (const value of ["x".repeat(2001), "a\u0000b"]) {
     expect((await csrfPost(page, "/api/cms/save", { key: text.key, value })).status(), JSON.stringify(value.slice(0, 8))).toBe(400);
   }
   expect((await csrfPost(page, "/api/cms/save", { key: link.key, value: "javascript:alert(1)" })).status()).toBe(400);

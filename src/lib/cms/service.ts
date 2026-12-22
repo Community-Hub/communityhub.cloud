@@ -248,7 +248,12 @@ export function createCmsService(opts: { sql: Sql; index: ContentIndex; /** Call
         if (defaultIndex(t) >= (keepDs?.length ?? info.defaults.length)) throw new CmsError("Bad list.");
       } else {
         if (!(t in addedIn)) throw new CmsError("Bad list.");
-        added[t] = index.buildItem(path, addedIn[t], t, (kind, value, def) => checkValue(kind, value, def));
+        added[t] = index.buildItem(path, addedIn[t], t, (kind, value, def) => {
+          const v = checkValue(kind, value, def);
+          // A new item is written whole; an unwanted one is removed from the list instead.
+          if (kind === "text" && !v) throw new CmsError("Fill in every text of a new item.");
+          return v;
+        });
       }
     }
     const now = index.listIdentities(path);
