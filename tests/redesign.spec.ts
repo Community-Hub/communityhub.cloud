@@ -23,6 +23,8 @@ test.describe("home", () => {
     await ready(page);
     const hero = page.locator("#top");
     await expect(hero.getByRole("heading", { level: 1 })).toContainText("act locally");
+    // The headline stands alone (John and Madeleine, 17 Dec 2026).
+    await expect(hero.getByText("community-centered communication platform")).toHaveCount(0);
     await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.getByRole("button", { name: /film/i })).toBeVisible();
     // Contact us is one step away: in the menu, and on the closing page beside the implementation guide (John and

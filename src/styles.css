@@ -926,13 +926,6 @@ section[aria-label="Voices"] h1 {
   color: #fff;
   text-shadow: 0 1px 24px rgb(0 0 0 / 0.18);
 }
-.home-hero-line {
-  margin-top: 1.25rem;
-  max-width: 34rem;
-  font-size: clamp(1.0625rem, 1.45vw, 1.3125rem);
-  line-height: 1.45;
-  color: rgb(255 255 255 / 0.9);
-}
 .home-film-toggle {
   position: absolute;
   right: clamp(1rem, 2vw, 1.5rem);

@@ -97,8 +97,7 @@ export function HeroFilm() {
             {hero.h11} {hero.h12} <span className="text-lime">{hero.span1}</span> {hero.h13}{" "}
             <span className="text-lime">{hero.span2}</span>
           </h1>
-          <p className="home-hero-line">{t.p1}</p>
-          {/* No Contact us here (John, 19 Nov 2026: "that's a cut from the first page"); it is on the closing page and in
+          {/* The headline stands alone (John and Madeleine, 17 Dec 2026). No Contact us here either (John, 19 Nov 2026: "that's a cut from the first page"); it is on the closing page and in
               the menu. */}
         </div>
         <button type="button" onClick={toggle} aria-label={label} title={label} className="home-film-toggle">

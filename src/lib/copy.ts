@@ -219,7 +219,6 @@ export const copy = {
   },
   "home": {
     "Hero": {
-      "p1": "Community Hub is a community-centered communication platform.",
       "a1": "Contact us",
       "button_label1": "Pause film",
       "button_label2": "Play film"
