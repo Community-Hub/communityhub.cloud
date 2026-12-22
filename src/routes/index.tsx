@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Categories, ContactBand, HeroFilm, Platform, Voices, scrollToSection, type CategoryTarget } from "@/components/home";
 import { SiteFooter } from "@/components/site-footer";
 import { pc } from "@/lib/page-content";
 import { site } from "@/lib/site";
 import { consumeNavigationTarget } from "@/lib/use-hash-stops";
+import { useDeckStrokes } from "@/lib/use-scroll-through";
 import { txt } from "@/lib/page-text/index";
 
 export const Route = createFileRoute("/")({
@@ -23,6 +24,8 @@ const CATEGORY_IDS = new Set(["engage", "educate", "motivate"]);
 
 function Home() {
   const [target, setTarget] = useState<CategoryTarget>();
+  const mainRef = useRef<HTMLElement>(null);
+  useDeckStrokes(mainRef);
 
   useEffect(() => {
     let n = 0;
@@ -48,7 +51,7 @@ function Home() {
 
   return (
     <>
-      <main id="main" className="brochure deck">
+      <main ref={mainRef} id="main" className="brochure deck">
         {/* The order John and Maddie agreed on 19 Nov 2026: the problem, what Community Hub is, what it does, what people
             say, then how to bring it to your community. Who it's for is the Communities page, What it changed is on
             Research, and Pricing is its own page; all three sit under the menu now. */}
