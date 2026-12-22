@@ -14,6 +14,8 @@ type ControllerTopic = {
   screenUrl: string;
   /** The chapters its arrow opens. */
   chapters?: ChapterSet;
+  /** Opens on its first chapter, for a story with no title page of its own. */
+  startsAtFirstChapter?: boolean;
   /** Plays its chapters one after the other, this many seconds each, like the real screen. */
   sequenceSeconds?: number;
 };
@@ -123,6 +125,7 @@ const OC_TOPICS: ControllerTopic[] = [
     icon: "https://communityhubstorage.cloud/ch-digital-signage/oberlin/digital-signage/ecolympics_icon.png",
     screenUrl: "https://oberlin.communityhub.cloud/data-hub/embed/ecolympic-tab-contents/2026",
     chapters: "ocEcolympics",
+    startsAtFirstChapter: true,
   },
 ];
 
@@ -233,11 +236,13 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
   const chapterName = chapter === null ? undefined : chapterNames[chapter];
   const sequenceSeconds = activeTopic.sequenceSeconds;
   const chapterCount = chapterNames.length;
+  // A web page on the screen has nothing here to pause.
+  const canPause = Boolean(sequenceSeconds) || isSlides(activeScreenUrl);
 
   const show = (topicIndex: number, nextChapter: number | null) => {
     const topic = topics[topicIndex];
     setSelectedIndex(topicIndex);
-    setChapter(nextChapter ?? (topic?.sequenceSeconds ? 0 : null));
+    setChapter(nextChapter ?? (topic?.sequenceSeconds || topic?.startsAtFirstChapter ? 0 : null));
     setSwitchCount((c) => c + 1);
     setPlaying(true);
   };
@@ -260,7 +265,7 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
   const step = (by: 1 | -1) => {
     const next = (chapter ?? -1) + by;
     if (next >= 0 && next < chapterCount) return show(selectedIndex, next);
-    if (next === -1 && chapter !== null && !sequenceSeconds) return show(selectedIndex, null);
+    if (next === -1 && chapter !== null && !sequenceSeconds && !activeTopic.startsAtFirstChapter) return show(selectedIndex, null);
     handleSelectTopic((selectedIndex + by + topics.length) % topics.length);
   };
 
@@ -343,7 +348,7 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
               <p className="t-body font-bold text-ink">
                 {current.name}: {activeTopic.label}
               </p>
-              <p className="t-small text-ink/70">{chapterName ?? activeTopic.subtitle}</p>
+              <p className="line-clamp-2 min-h-[3em] t-small text-ink/70">{chapterName ?? activeTopic.subtitle}</p>
             </div>
             {/* One chooser for every organization, so the list can grow (John, 3 Dec 2026 review at 00:35: "a pull-down menu
                 with choices"). */}
@@ -353,7 +358,7 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
                 data-controller-venue
                 value={activeVenueIndex}
                 onChange={(e) => handleSelectVenue(Number(e.target.value))}
-                className="min-h-11 min-w-0 flex-1 rounded border border-line bg-paper px-3 font-normal text-ink shadow-[inset_0_1px_2px_rgba(36,75,56,0.06)] focus-visible:border-pine"
+                className="min-h-11 min-w-0 flex-1 rounded border border-line bg-paper px-2 font-normal text-ink shadow-[inset_0_1px_2px_rgba(36,75,56,0.06)] focus-visible:border-pine"
               >
                 {VENUES.map((venue, idx) => (
                   <option key={venue.community} value={idx}>
@@ -367,7 +372,7 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
           {/* The big screen */}
           <div
             data-demo-display
-            className="relative shrink-0 overflow-hidden rounded-lg bg-ink shadow-md ring-2 ring-pine/50"
+            className="relative shrink-0 overflow-hidden rounded-lg bg-ink shadow-md ring-2 ring-pine/50 focus-within:ring-4 focus-within:ring-lime-deep"
             style={{ width: screenW || "100%", height: screenH || 420 }}
           >
             {size.width > 0 && (
@@ -498,8 +503,9 @@ export function PhoneControl({ venueIndex }: { venueIndex: number }) {
               <button
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
+                disabled={!canPause}
                 aria-label={playing ? "Pause presentation" : "Play presentation"}
-                className="grid size-12 place-items-center rounded-full bg-black/50 text-white hover:bg-white/20 focus-visible:outline-lime"
+                className="grid size-12 place-items-center rounded-full bg-black/50 text-white hover:bg-white/20 focus-visible:outline-lime disabled:opacity-40 disabled:hover:bg-black/50"
               >
                 {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
               </button>
