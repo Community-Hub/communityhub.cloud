@@ -31,6 +31,8 @@ import { errorText, get, post } from "./api";
 
 // The tag (src/lib/cms/marks.ts): an invisible separator, the entry's number in binary, the separator again.
 const untagged = (text: string) => stripMarks(text.replace(TAG, ""));
+/** What stands on the editor's page where a wording was deleted, so it can be clicked and put back. Never on the public site. */
+const DELETED_HERE = "(deleted text)";
 const norm = (text: string) => untagged(text).replace(/\s+/g, " ").trim();
 /** What a wording says, as the page shows it: no tags, no bold or italic. */
 const said = (slot: AdminSlot) => norm(plainOf(slot.value));
@@ -61,7 +63,7 @@ function applyTagged(texts: AdminSlot[]) {
   const state = knownState();
   const v = { ...state.v };
   // An email address is also put into links (mailto:), so it carries no tag and is found by what it says.
-  for (const slot of texts) if (slot.kind === "text") v[slot.key] = slot.value + tagOf(numberFor(slot.key));
+  for (const slot of texts) if (slot.kind === "text") v[slot.key] = (slot.value || DELETED_HERE) + tagOf(numberFor(slot.key));
   // No fingerprints: these are what the editor's own list says the site shows now, so none of them is out of date.
   siteIndex.apply({ v, l: state.l, h: state.h });
 }
@@ -397,7 +399,7 @@ export function PageEditor() {
    */
   const show = useCallback((changed: AdminSlot, before: string) => {
     // Bold and italic are drawn as elements, not as text that can be swapped where it sits.
-    if (changed.kind !== "text" || isFormatted(before) || isFormatted(changed.value)) return void window.dispatchEvent(new Event(REDRAW));
+    if (changed.kind !== "text" || !before || !changed.value || isFormatted(before) || isFormatted(changed.value)) return void window.dispatchEvent(new Event(REDRAW));
     const tag = tagOf(numberFor(changed.key));
     let swapped = 0;
     let unsure = false;
@@ -416,13 +418,13 @@ export function PageEditor() {
     if (unsure || !swapped) window.dispatchEvent(new Event(REDRAW));
   }, []);
 
-  async function run(action: "save" | "reset") {
+  async function run(action: "save" | "reset", wording = draft) {
     if (!slot) return;
     setBusy(true);
     setMsg(null);
     try {
       const before = slot.value;
-      const res = action === "save" ? await post<{ ok: true; warning?: string | null }>("/api/cms/save", { key: slot.key, value: draft }) : await post("/api/cms/reset", { key: slot.key });
+      const res = action === "save" ? await post<{ ok: true; warning?: string | null }>("/api/cms/save", { key: slot.key, value: wording }) : await post("/api/cms/reset", { key: slot.key });
       // Keep this browser's own record of the saved edits in step, then tag and apply the fresh wordings.
       const state = knownState();
       const fresh = await get<Overview>("/api/cms/overview").then((o) => o.slots.filter((s) => s.kind === "text" || s.kind === "email"));
@@ -440,7 +442,12 @@ export function PageEditor() {
         show(now, before);
       }
       setTarget((t) => (t ? { ...t, candidates: t.candidates.map((c) => fresh.find((s) => s.key === c.key) ?? c) } : t));
-      const note = action === "save" ? "Saved. It shows on communityhub.cloud in about a minute." : "Back to the original wording.";
+      const note =
+        action === "reset"
+          ? "Back to the original wording."
+          : now?.value === ""
+            ? "Deleted. It is gone from communityhub.cloud in about a minute. To bring it back, press Use the original wording."
+            : "Saved. It shows on communityhub.cloud in about a minute.";
       const extra = (res as { warning?: string | null }).warning;
       setMsg({ kind: "ok", text: extra ? `${note} ${extra}` : note });
     } catch (e) {
@@ -593,6 +600,11 @@ export function PageEditor() {
             <button type="button" className={`${pill} border border-pine/25 bg-white text-pine hover:bg-field`} onClick={close}>
               Cancel
             </button>
+            {slot.kind === "text" && slot.value !== "" ? (
+              <button type="button" className={`${pill} border border-red-700/30 bg-white text-red-800 hover:bg-red-50 disabled:opacity-50`} disabled={busy} onClick={() => void run("save", "")} data-testid="page-edit-delete">
+                Delete
+              </button>
+            ) : null}
             {slot.value !== slot.def ? (
               <button type="button" className="ml-auto text-sm font-semibold text-pine underline disabled:opacity-50" disabled={busy} onClick={() => void run("reset")} data-testid="page-edit-reset">
                 Use the original wording

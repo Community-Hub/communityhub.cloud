@@ -426,20 +426,53 @@ test.describe("LoRaWAN and Studios", () => {
     await expect(page.locator("iframe[src^='https://lorawan-sensors.communityhb.tech/']")).toBeAttached();
   });
 
-  // John, 3 Dec 2026 review: one organization chooser for the controller demo, with the QR code following the choice.
-  test("the controller demo picks its organization from a dropdown and its QR code follows", async ({ page }) => {
+  // John, 3 Dec 2026 review: one organization chooser for the controller demo. John and Madeleine, 17 Dec 2026: no QR code (it drove
+  // the real Admissions screen), a controller shaped like a phone, and arrows that open each story's chapters.
+  test("the controller demo changes its own screen, story by story and chapter by chapter", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/digital-signage");
     await ready(page);
     const demo = page.locator("[data-controller-demo]");
+    await demo.scrollIntoViewIfNeeded();
+    const screen = demo.locator("[data-demo-display] iframe");
+    await expect(screen).toHaveCount(1);
+    await expect(demo.locator("[data-controller-qr]")).toHaveCount(0);
+    const phone = (await demo.locator("[data-demo-controller]").boundingBox())!;
+    const display = (await demo.locator("[data-demo-display]").boundingBox())!;
+    expect(phone.height / phone.width).toBeGreaterThan(1.6);
+    expect(display.width).toBeGreaterThan(phone.width * 1.8);
+
+    // The arrow opens the chapters without changing the screen; a chapter moves the screen to its slide.
+    const before = await screen.getAttribute("src");
+    const arrow = demo.getByRole("button", { name: "Chapters: Water" });
+    await arrow.click();
+    await expect(arrow).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.getAttribute("src")).toBe(before);
+    await demo.getByRole("button", { name: /Where does our water come from/ }).click();
+    await expect(screen).toHaveAttribute("src", /17GMrrBh083wuFLHhCZ57PVLhSsNF1-ioQQ4_Lra2lf4.*#slide=11$/);
+    await demo.getByRole("button", { name: "Next chapter" }).click();
+    await expect(screen).toHaveAttribute("src", /#slide=15$/);
+
     const chooser = demo.getByLabel("Organization");
     await expect(chooser).toHaveValue("0");
-    const qr = demo.locator("[data-controller-qr]");
-    await expect(qr).toBeVisible();
-    const before = await qr.getAttribute("src");
     await chooser.selectOption({ label: "Great Lakes Science Center" });
-    await expect(demo.locator("figcaption")).toContainText("Great Lakes Science Center");
-    await expect.poll(() => qr.getAttribute("src")).not.toBe(before);
+    await expect(demo.locator("[data-now-playing]")).toContainText("Great Lakes Science Center: Our Lake");
+    await expect(screen).toHaveAttribute("src", /1Az60BMTNbkAAKCN6XwqaT1jmivvAqzH7bNprnOLQv94/);
+  });
+
+  test("Live Data plays one live chart after another, and stops when paused", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/digital-signage");
+    await ready(page);
+    const demo = page.locator("[data-controller-demo]");
+    const screen = demo.locator("[data-demo-display] iframe");
+    await demo.getByRole("button", { name: /^Live Data - OC/ }).click();
+    await expect(screen).toHaveAttribute("src", /time-series-chart\/slide\/203\//);
+    await page.clock.runFor(31_000);
+    await expect(screen).toHaveAttribute("src", /time-series-chart\/slide\/206\//);
+    await demo.getByRole("button", { name: "Pause presentation" }).click();
+    await page.clock.runFor(61_000);
+    await expect(screen).toHaveAttribute("src", /time-series-chart\/slide\/206\//);
   });
 
   // John, 3 Dec 2026 review: show an example of embed code people can copy.

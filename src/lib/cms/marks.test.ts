@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BOLD, canonical, hasMarks, isFormatted, ITALIC, plainOf, runsOfMarked, runsOfStored, storedOf, stripInvisible, stripMarks, tagOf, toMarked } from "./marks.ts";
+import { BOLD, canonical, hasMarks, isDeleted, isFormatted, ITALIC, plainOf, runsOfMarked, runsOfStored, storedOf, stripInvisible, stripMarks, tagOf, toMarked } from "./marks.ts";
 import { createContentIndex } from "./core.ts";
 import { checkValue, lengthWarning } from "./validate.ts";
-import { fix } from "../jsx/rich.ts";
+import { fix, isEmptied } from "../jsx/rich.ts";
+import { jsx, jsxs } from "../jsx/jsx-runtime.ts";
 
 const MISSION = "Designed to engage, educate, motivate and empower vibrant, sustainable and resilient communities";
 
@@ -63,10 +64,13 @@ test("the site's own invisible characters are never saved", () => {
   assert.equal(checkValue("alt", `A photo${tagOf(12)}`, "x"), "A photo");
 });
 
-test("saving keeps bold and italic, tidies them, and still refuses an empty text", () => {
+test("saving keeps bold and italic, tidies them, and takes an empty text as deleted", () => {
   assert.equal(checkValue("text", ` <em>${MISSION}</em> `, "x"), `<i>${MISSION}</i>`);
   assert.equal(checkValue("text", "a <b>b</b>", "x"), "a <b>b</b>");
-  assert.throws(() => checkValue("text", "<i> </i>", "x"), /cannot be empty/);
+  assert.equal(checkValue("text", "<i> </i>", "x"), "");
+  assert.equal(isDeleted(toMarked("")), true);
+  assert.equal(isDeleted(`${toMarked("")} and more`), false);
+  assert.equal(stripMarks(toMarked("")), "");
   // The length warning counts what is read, not the tags.
   assert.equal(lengthWarning("Pricing", "<b><i>Pricing</i></b>"), null);
   assert.equal(lengthWarning(MISSION, `<i>${MISSION}</i>`), null);
@@ -114,4 +118,18 @@ test("drawing: marks among an element's children become <strong> and <em>, and a
   const fixed = fix(() => null, forComponent);
   assert.equal(fixed.title, forComponent.title, "a component is handed its wording as it is; it reaches an element later");
   assert.notEqual(fixed.children, forComponent.children);
+});
+
+test("a deleted wording takes its element with it, and leaves everything else", () => {
+  const gone = toMarked("");
+  const html = (node: ReturnType<typeof jsx>) => renderToStaticMarkup(node);
+  assert.equal(html(jsx("p", { children: gone })), "");
+  assert.equal(html(jsxs("p", { children: [gone, " ", jsx("strong", { children: gone })] })), "");
+  assert.equal(html(jsxs("p", { children: [gone, " ", jsx("strong", { children: "Stays" })] })), "<p> <strong>Stays</strong></p>");
+  assert.equal(html(jsxs("a", { href: "/x", children: [jsx("i", {}), gone] })), '<a href="/x"><i></i></a>');
+  assert.equal(html(jsx("div", { children: ["a", gone, "b"].map((t) => jsx("p", { children: t }, t)) })), "<div><p>a</p><p>b</p></div>");
+  // Never judged empty: nothing was deleted here.
+  assert.equal(isEmptied("div", { children: [] }), false);
+  assert.equal(isEmptied("div", {}), false);
+  assert.equal(isEmptied("td", { children: gone }), false);
 });

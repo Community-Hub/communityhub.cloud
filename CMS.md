@@ -26,6 +26,10 @@ On the editor's address a signed-in editor sees the site itself and clicks wordi
 - **After a save** only the text carrying that entry's tag changes on screen; if that cannot be done in place the page redraws itself from its content. The public site shows it after about a minute.
 - Pictures, lists, hiding sections and history are changed in the list at `/admin`, not on the page. The owner decided on 2026-11-23 to keep it that way.
 
+## Deleted text
+
+Asked for by John Petersen and Madeleine Faubert on 2026-12-17. An empty text is saved as an empty value and means the editor deleted it (links, addresses and picture descriptions still cannot be empty, nor can a text in a new list item). The page holds one invisible character in its place (`DELETED` in `src/lib/cms/marks.ts`), and the drawing code (`src/lib/jsx/rich.ts`) leaves out the element whose whole text that was, and any element that then has nothing left, so no gap, empty heading or empty button remains. An element with an icon or other wording stays. On the editor's own pages "(deleted text)" stands there instead, so it can be clicked and put back.
+
 ## Bold and italic
 
 Asked for by John Petersen on 2026-11-22, to see the mission statement in italics. The card on the page has a **B** and an **I** button and shows the wording as it will look: select words and press one, or press one with nothing selected to change the whole wording.

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createContentIndex, sectionKey } from "./core.ts";
+import { isDeleted } from "./marks.ts";
 import { createCmsService } from "./service.ts";
 import { checkValue, CmsError, lengthWarning } from "./validate.ts";
 import { checkImage, ImageRejected, MAX_IMAGE_BYTES, sniffImage } from "./image.ts";
@@ -97,7 +98,7 @@ describe("merge", () => {
 });
 
 describe("validation", () => {
-  it("rejects bad links, emails, controls and empty text", () => {
+  it("rejects bad links, emails, controls and pictures from elsewhere", () => {
     assert.throws(() => checkValue("link", "javascript:alert(1)"), CmsError);
     assert.throws(() => checkValue("link", "//evil.test"), CmsError);
     assert.throws(() => checkValue("link", "data:text/html,x"), CmsError);
@@ -105,9 +106,19 @@ describe("validation", () => {
     assert.equal(checkValue("link", "mailto:a@b.org"), "mailto:a@b.org");
     assert.throws(() => checkValue("email", "not an email"), CmsError);
     assert.throws(() => checkValue("text", "bad\u0000text"), CmsError);
-    assert.throws(() => checkValue("text", "   "), CmsError);
     assert.throws(() => checkValue("image", "https://evil.test/x.png", "/a.jpg"), CmsError);
     assert.equal(checkValue("image", "/cms-media/abc-123.png", "/a.jpg"), "/cms-media/abc-123.png");
+  });
+
+  it("takes an empty text as deleted, and only a text", async () => {
+    assert.equal(checkValue("text", "   ", "Original"), "");
+    assert.throws(() => checkValue("link", " ", "/pricing"), CmsError);
+    const home = { lede: "Hello there", cta: { label: "Go", href: "/about" } };
+    const index = createContentIndex({ roots: [{ name: "home", page: "Home", value: home }] });
+    index.apply({ v: { "home.lede": "" }, l: {}, h: [] });
+    assert.equal(isDeleted(home.lede), true);
+    index.apply({ v: {}, l: {}, h: [] });
+    assert.equal(home.lede, "Hello there");
   });
 
   it("stores markup as plain text; it is never interpreted", () => {

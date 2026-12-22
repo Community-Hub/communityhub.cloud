@@ -23,6 +23,10 @@ After you sign in you are on the site itself, with a dark bar at the bottom of t
 
 To go back, click the sentence again and press **Use the original wording**.
 
+### Delete a sentence or a block of text
+
+Click it and press **Delete** (or empty the box and press **Save**). It leaves the public site after about a minute, and the space it took closes up. In the editor you still see **(deleted text)** in its place: click that and press **Use the original wording** to bring it back.
+
 ### Bold and italic
 
 The box has a **B** button and an *I* button above the wording.

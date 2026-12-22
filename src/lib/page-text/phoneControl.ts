@@ -49,8 +49,8 @@ export const txt = registerText("phoneControl", "Digital Signage", {
   headerTitle2: "GREAT LAKES SCIENCE CENTER",
   span1: "Choose what plays",
   p1: "At a digital sign, visitors can scan the QR code with their phone or use a nearby touchpad to choose what plays on the big screen.",
-  strong1: "Try it below — click any topic on the phone controller to switch the screen immediately to Slide 1.",
-  figcaption1: "Scan to open this controller on your own phone.",
+  strong1: "Try it here. Pick a story on the phone and the screen changes right away. The arrows open its chapters.",
   span2: "Now playing on screen",
   chooseOrg1: "Organization",
+  chapters1: "Chapters",
 });
