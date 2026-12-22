@@ -2153,6 +2153,11 @@ main:focus {
   background: var(--color-paper);
   padding: 0.5rem;
   box-shadow: 0 28px 48px -28px rgb(18 58 41 / 0.22);
+  /* The Products list is the longest menu; on a short screen it scrolls inside itself. */
+  max-height: calc(100svh - var(--header-h) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.5rem;
 }
 /* The menus of the last items open leftwards, so they never run off the screen's right edge. */
 .site-nav-menu[data-side="end"] {
@@ -2163,6 +2168,7 @@ main:focus {
   display: flex;
   min-height: 2.75rem;
   align-items: center;
+  gap: 0.75rem;
   border-radius: 0.75rem;
   padding-inline: 0.75rem;
   font-size: 0.9375rem;

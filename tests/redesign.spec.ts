@@ -479,6 +479,9 @@ test.describe("LoRaWAN and Studios", () => {
     await expect(menu.getByRole("link", { name: /LoRaWAN/ })).toHaveAttribute("href", "/lorawan");
     await expect(menu.getByRole("link", { name: /Studios/ })).toHaveAttribute("href", "/studios");
     await expect(menu.getByText(/^(Engage|Educate|Motivate and Empower)$/)).toHaveCount(0);
+    // Icon and name only, no descriptions (John and Madeleine, 17 Dec 2026).
+    await expect(menu.getByRole("link", { name: "Digital Signage", exact: true })).toBeVisible();
+    expect(await menu.getByRole("link").evaluateAll((links) => links.every((link) => link.getBoundingClientRect().height < 60))).toBe(true);
   });
 });
 

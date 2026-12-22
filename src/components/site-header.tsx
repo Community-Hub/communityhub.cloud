@@ -33,38 +33,32 @@ export function Wordmark({ className }: { className?: string }) {
 }
 
 /**
- * Every product in one plain list. It is not divided under Engage, Educate, Motivate and Empower (John, 19 Nov 2026: that
+ * Every product in one plain list, by icon and name only, like the other menus (John and Madeleine, 17 Dec 2026: "it should
+ * just be a pull down menu"). It is not divided under Engage, Educate, Motivate and Empower (John, 19 Nov 2026: that
  * "is not headings for our products ... LoRaWAN under educate, it makes no sense").
  */
-function ProductsPanel({ onPick }: { onPick: () => void }) {
+function ProductsList({ path, onPick }: { path: string; onPick: () => void }) {
   return (
-    <div className="wrap grid gap-x-10 gap-y-8 py-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,0.85fr)]">
-      <ul className="grid min-w-0 gap-x-6 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-3">
-        {allProducts().map((prod) => (
-          <li key={prod.id}>
-            <AppLink
-              href={prod.href}
-              onClick={onPick}
-              className="group flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-150 hover:bg-field"
-            >
-              <img src={iconFor(prod.id)} alt="" className="mt-0.5 size-8 shrink-0 object-contain" />
-              <span className="min-w-0">
-                <span className="block font-semibold text-ink group-hover:text-pine">{prod.title}</span>
-                <span className="mt-0.5 block text-sm leading-snug text-ink/65">{prod.blurb}</span>
-              </span>
-            </AppLink>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-col gap-1 border-line max-lg:border-t max-lg:pt-6 lg:border-l lg:pl-8">
-        <AppLink href="/products" onClick={onPick} className="link">
-          {txt.AppLink1}{" "}<ArrowRight className="size-4" aria-hidden />
+    <ul>
+      <li>
+        <AppLink href="/products" onClick={onPick} aria-current={path === "/products" ? "page" : undefined} className="site-nav-menu-link">
+          {txt.AppLink1}
         </AppLink>
-        <AppLink href={SERVICES.href} onClick={onPick} className="link">
+      </li>
+      {allProducts().map((prod) => (
+        <li key={prod.id}>
+          <AppLink href={prod.href} onClick={onPick} aria-current={path === prod.href ? "page" : undefined} className="site-nav-menu-link">
+            <img src={iconFor(prod.id)} alt="" className="size-7 shrink-0 object-contain" />
+            {prod.title}
+          </AppLink>
+        </li>
+      ))}
+      <li>
+        <AppLink href={SERVICES.href} onClick={onPick} aria-current={path === SERVICES.href ? "page" : undefined} className="site-nav-menu-link">
           {SERVICES.label}
         </AppLink>
-      </div>
-    </div>
+      </li>
+    </ul>
   );
 }
 
@@ -121,7 +115,6 @@ export function SiteHeader() {
     window.clearTimeout(hoverTimer.current);
     setMenu((current) => (current === to ? null : to));
   };
-  const productsOpen = menu === "/products";
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-paper text-ink">
@@ -158,7 +151,12 @@ export function SiteHeader() {
                     {item.label}
                     <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-200", expanded && "rotate-180")} aria-hidden />
                   </button>
-                  {expanded && item.children && (
+                  {expanded && item.to === "/products" && (
+                    <div id={menuId(item)} className="site-nav-menu">
+                      <ProductsList path={path} onPick={() => setMenu(null)} />
+                    </div>
+                  )}
+                  {expanded && item.to !== "/products" && item.children && (
                     <div id={menuId(item)} className="site-nav-menu" data-side={position >= pc.siteHeader.NAV.length - 3 ? "end" : undefined}>
                       <ul>
                         {item.children.map((child) => (
@@ -189,16 +187,6 @@ export function SiteHeader() {
         </div>
 
         <div aria-hidden className="h-px bg-line" />
-
-        {productsOpen && (
-          <div
-            id="products-menu"
-            onMouseEnter={() => hover("/products")}
-            className="absolute inset-x-0 top-full hidden border-b border-line bg-paper shadow-[0_28px_48px_-28px_rgb(18_58_41/0.22)] nav:block"
-          >
-            <ProductsPanel onPick={() => setMenu(null)} />
-          </div>
-        )}
       </div>
 
       {open && (

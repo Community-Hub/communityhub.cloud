@@ -196,7 +196,7 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 
 ### Shadow Vocabulary
 - **Floating control** (`0 1px 2px rgb(10 30 20 / .1), 0 6px 16px -4px rgb(10 30 20 / .22)`): white arrow and pause circles over photos and live examples.
-- **Menu drop** (`0 28px 48px -28px rgb(18 58 41 / .22)`): the Products menu under the header.
+- **Menu drop** (`0 28px 48px -28px rgb(18 58 41 / .22)`): the drop-down menus under the header.
 
 ## Shapes
 
@@ -215,7 +215,7 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 ### Header and navigation
 - The menu agreed in the 2026-11-19 review, in this order: Home, Products, Implementations, Bring Dashboard to Your Community (Communities, Implementation guide, Pricing), Resources (Teacher toolkit), About Us (Our mission, Our team, Story of the Dashboard, Research), Contact us. Pricing is not a top-level item. One list (`pc.siteHeader.NAV`, read through `src/lib/site-map.ts`) drives the header and the breadcrumbs, so they cannot disagree.
 - **You are here:** the section the page belongs to is pine, bold, and carries a 3px pine bar on the header's bottom edge. Never bold alone.
-- Items with a submenu carry a caret and open on click (also on hover with a mouse), close on Escape, on a click elsewhere and when the page changes. Two levels at most.
+- Items with a submenu carry a caret and open on click (also on hover with a mouse), close on Escape, on a click elsewhere and when the page changes. Two levels at most. Every submenu is a plain list of names; Products adds each product's icon and no description (John and Madeleine, 2026-12-17).
 - Products opens a full-width panel: every product with its icon, name and one-line description, in one list with no group headings.
 - Below 1100px: a full-screen sheet with large rows, Home first, sections expanding in place, Contact us pinned at the bottom with the email address.
 
