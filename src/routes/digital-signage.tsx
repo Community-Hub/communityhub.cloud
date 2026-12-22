@@ -48,13 +48,6 @@ const HERO_INSTALLATIONS: SlideFrame[] = [
     fit: "contain",
   },
   {
-    src: "/assets/signage-partners/learning-to-grow.jpg",
-    get title() { return txt.installation6; },
-    get alt() { return txt.alt6; },
-    caption: "",
-    fit: "contain",
-  },
-  {
     src: "/assets/signage-partners/asian-town-center.jpg",
     get title() { return txt.installation7; },
     get alt() { return txt.alt7; },

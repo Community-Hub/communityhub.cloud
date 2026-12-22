@@ -96,10 +96,11 @@ export function homeEducateBeats(): ProductBeat[] {
   });
 }
 
-// Distinct installation contexts: family center, school and housing. Similar wall-screen portraits stay in the asset library.
+// Distinct installation contexts: family center, clinic and housing. The Learning to Grow photo is only 480 pixels wide, so it waits for a
+// larger copy ("all of the photographs are of good quality", Madeleine, 17 Dec 2026).
 const signagePartners: ProductBeat["frames"] = [
   { title: placeTitle("MidTown Cleveland", "Fatima Family Center"), place: "MidTown Cleveland", sublocation: "Fatima Family Center", src: "/assets/signage-partners/fatima-family-center.jpg", alt: "Two people beside the Fatima Family Center digital sign and phone-control QR poster", caption: "Fatima Family Center", fit: "contain" },
-  { title: placeTitle("MidTown Cleveland", "Learning to Grow Child Enrichment"), place: "MidTown Cleveland", sublocation: "Learning to Grow Child Enrichment", src: "/assets/signage-partners/learning-to-grow.jpg", alt: "A person beside the Learning to Grow digital sign showing Cleveland Dashboard partners", caption: "Learning to Grow Child Enrichment", fit: "contain" },
+  { title: placeTitle("MidTown Cleveland", "ICHC Health Clinic"), place: "MidTown Cleveland", sublocation: "ICHC Health Clinic", src: "/assets/signage-partners/ichc-health-clinic.jpg", alt: "People beside a digital sign at ICHC Health Clinic", caption: "ICHC Health Clinic", fit: "contain" },
   { title: placeTitle("MidTown Cleveland", "Foundry Lofts"), place: "MidTown Cleveland", sublocation: "Foundry Lofts", src: "/assets/signage-partners/foundry-lofts.jpg", alt: "A person below the Foundry Lofts digital sign showing the phone-controller instructions", caption: "Foundry Lofts", fit: "contain" },
 ];
 
