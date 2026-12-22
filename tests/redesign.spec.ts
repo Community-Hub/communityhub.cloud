@@ -171,6 +171,79 @@ test.describe("home sections scroll through their products", () => {
     await expect(selected(page, "engage")).toHaveText("Digital Signage");
   });
 
+  // Kusi, 22 Dec 2026: the products "rarely" moved on a Mac trackpad. A flick keeps sending movement after the fingers
+  // lift, and that carried the page past products and whole sections. Strokes here ramp up and fade as a real one does.
+  test("trackpad flicks, weak or strong, stop at every product in both directions", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the strokes are sent through Chrome's own input channel");
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1470, height: 836 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => document.getElementById("platform")!.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.mouse.move(300, 500);
+    await page.waitForTimeout(400);
+    // Sent on the clock, without waiting for the page to answer each one: a pause would make it two strokes.
+    const cdp = await page.context().newCDPSession(page);
+    const flick = async (peak: number) => {
+      const sent: Promise<unknown>[] = [];
+      for (let k = 0; k < 45; k++) {
+        const size = k < 6 ? [0.07, 0.2, 0.4, 0.7, 0.95, 1][k] : Math.exp(-(k - 6) / 14);
+        const deltaY = Math.sign(peak) * Math.max(1, Math.round(Math.abs(peak) * size));
+        sent.push(cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 300, y: 500, deltaX: 0, deltaY }));
+        await new Promise((resolve) => setTimeout(resolve, 16));
+      }
+      await Promise.all(sent);
+      await page.waitForTimeout(350);
+    };
+    const walk = [
+      ["engage", "Digital Signage"],
+      ["engage", "Phone App"],
+      ["engage", "Web Embeddables"],
+      ["educate", "Building Dashboard"],
+    ];
+    const peaks = [20, 45, 90, 90];
+    for (const [n, [id, product]] of walk.entries()) {
+      await flick(peaks[n]);
+      await expect.poll(() => onScreen(page, id)).toBe(true);
+      await expect(selected(page, id)).toHaveText(product);
+    }
+    for (const [n, [id, product]] of walk.slice(0, 3).reverse().entries()) {
+      await flick(-peaks[n]);
+      await expect.poll(() => onScreen(page, id)).toBe(true);
+      await expect(selected(page, id)).toHaveText(product);
+    }
+  });
+
+  test("a second quick flick is answered on arrival, and nothing moves by itself later", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "the strokes are sent through Chrome's own input channel");
+    await page.setViewportSize({ width: 1470, height: 836 });
+    await page.goto("/");
+    await ready(page);
+    await page.evaluate(() => document.getElementById("platform")!.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.mouse.move(300, 500);
+    await page.waitForTimeout(400);
+    const cdp = await page.context().newCDPSession(page);
+    const sent: Promise<unknown>[] = [];
+    for (const events of [18, 45]) {
+      for (let k = 0; k < events; k++) {
+        const size = k < 6 ? [0.07, 0.2, 0.4, 0.7, 0.95, 1][k] : Math.exp(-(k - 6) / 6);
+        const deltaY = Math.max(1, Math.round(45 * size));
+        sent.push(cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 300, y: 500, deltaX: 0, deltaY }));
+        await new Promise((resolve) => setTimeout(resolve, 16));
+      }
+    }
+    await Promise.all(sent);
+    await expect(selected(page, "engage")).toHaveText("Phone App");
+    await expect.poll(() => onScreen(page, "engage")).toBe(true);
+    await page.waitForTimeout(400);
+    await page.keyboard.press("ArrowUp");
+    await expect(selected(page, "engage")).toHaveText("Digital Signage");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => onScreen(page, "platform")).toBe(true);
+    await page.waitForTimeout(1000);
+    expect(await onScreen(page, "platform")).toBe(true);
+  });
+
   test("Page Down walks the products too, and a tab still opens its product", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
