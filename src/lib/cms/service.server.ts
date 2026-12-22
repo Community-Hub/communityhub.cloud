@@ -10,14 +10,15 @@ import "../page-text/all.ts";
 import { createCmsService, type CmsService } from "./service.ts";
 
 /**
- * Pages are cached by Vercel's CDN for minutes (tag "cms"). After a save, delete that cache so the next visitor sees the edit.
- * Only does anything when running on Vercel; locally and in tests it is a no-op.
+ * Pages are cached by Vercel's CDN for a minute (tag "cms"). After a save, delete that cache so the next visitor sees the edit.
+ * This clears only the project the editor runs in. The public site is another project, so there an edit shows when the
+ * minute is up (see PAGE_CACHE in gate.server.ts). Only does anything when running on Vercel; locally and in tests it is a no-op.
  */
 function purgeCdn(): void {
   if (!process.env.VERCEL) return;
   import("@vercel/functions")
     .then(({ dangerouslyDeleteByTag }) => dangerouslyDeleteByTag("cms"))
-    .catch((err) => console.error("[cms] could not purge the page cache (edits show within about a minute anyway):", err instanceof Error ? err.message : err));
+    .catch((err) => console.error("[cms] could not purge the page cache (the public site shows edits within about a minute anyway):", err instanceof Error ? err.message : err));
 }
 
 const g = globalThis as typeof globalThis & { __cmsService__?: Promise<CmsService> };

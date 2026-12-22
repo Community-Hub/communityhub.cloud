@@ -110,9 +110,9 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
   if (!editorHost && !isEditorPath(path)) return response;
   const editorPath = isEditorPath(path);
   // Nothing on the editor host may sit in a shared cache: a page drawn for a signed-in editor must never be handed
-  // to the next visitor, who would get it without passing the gate. On Vercel the site-wide page rule
-  // (vite.config.ts routeRules, "s-maxage=60") is applied at the edge and replaces this response's Cache-Control, so
-  // the CDN's own headers say it too: Vercel obeys them before Cache-Control and no route rule sets them.
+  // to the next visitor, who would get it without passing the gate. Cache-Control speaks to browsers and every cache;
+  // the other two are the CDN's own headers, which Vercel obeys first, in case a path rule ever replaces Cache-Control
+  // again (the site-wide one did until 22 Dec 2026).
   if (editorHost || editorPath) {
     response.headers.set("cache-control", "no-store");
     response.headers.set("cdn-cache-control", "no-store");
@@ -124,4 +124,51 @@ export function hardenEditorResponse(request: Request, response: Response): Resp
   response.headers.set("x-robots-tag", "noindex, nofollow");
   response.headers.set("referrer-policy", "same-origin");
   return response;
+}
+
+/**
+ * Pages are the same for every visitor, so a CDN in front can serve them. For one minute and no longer: the editor runs
+ * on its own Vercel project, and a purge only clears the project it runs in (see service.server.ts), so running out is
+ * the only thing that takes an old page off the public site. No stale-while-revalidate here: it lets the CDN hand out
+ * the expired page once more, to the first visitor in each region, however long ago the edit was saved.
+ */
+export const PAGE_CACHE = "public, max-age=0, s-maxage=60";
+
+/** The CDN's own headers. Vercel obeys them before Cache-Control, the more specific one first. */
+const CDN_RULES = ["vercel-cdn-cache-control", "cdn-cache-control"];
+
+/**
+ * Moves headers set through the framework (setCookie, setResponseHeader) onto the response. It would add them after the
+ * rules below have run, so a cookie could slip onto a stored page or a public rule replace no-store.
+ */
+export function takePendingHeaders(response: Response, pending: Headers): void {
+  const set = [...pending];
+  for (const [name] of set) if (name !== "set-cookie") response.headers.delete(name);
+  for (const [name, value] of set) response.headers.append(name, value);
+  for (const [name] of set) pending.delete(name);
+}
+
+/** No cache may store this response, whatever rule it came with. A rule that already says no-store stays as it is. */
+export function neverStore(response: Response): void {
+  const { headers } = response;
+  const strict = (name: string) => /(?:^|,)\s*no-store\s*(?:,|$)/i.test(headers.get(name) ?? "");
+  if (!strict("cache-control")) headers.set("cache-control", "private, no-store");
+  for (const name of CDN_RULES) if (headers.has(name) && !strict(name)) headers.set(name, "no-store");
+  headers.delete("vercel-cache-tag");
+}
+
+/**
+ * Lets the CDN keep a public page. Never on a host that serves the editor, nor an error or a response with its own rule.
+ * What belongs to one visitor is stored nowhere, even if it came with a public rule of its own: a response that sets a
+ * cookie, and a page or redirect whose address has a query, since /contact?message=... draws the visitor's own words
+ * into the form (and /contact-us?message=... carries them there).
+ */
+export function cachePublicPage(request: Request, response: Response): void {
+  if (isAdminHost(request)) return;
+  const { headers, status } = response;
+  const html = headers.get("content-type")?.startsWith("text/html") ?? false;
+  if (headers.has("set-cookie") || (new URL(request.url).search && (html || headers.has("location")))) return neverStore(response);
+  if (status !== 200 || !html || ["cache-control", ...CDN_RULES].some((name) => headers.has(name))) return;
+  headers.set("cache-control", PAGE_CACHE);
+  headers.set("vercel-cache-tag", "cms");
 }

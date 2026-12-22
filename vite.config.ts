@@ -197,11 +197,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // Production runs as a Node server (Docker, port 8080 — see Dockerfile).
             // Set NITRO_PRESET=vercel to build the Vercel output instead.
             preset: process.env.NITRO_PRESET ?? "node-server",
-            // Pages are the same for every visitor, so a CDN in front can serve them and refresh in the background.
-            // One minute: the editor runs on its own Vercel project, so its purge of everything tagged "cms" (see
-            // service.server.ts) may not reach this one, and an edit has to show on the site soon after it is saved.
+            // No cache rule for pages here: these rules see only the path, never the host, and on the server they replace
+            // what the app set, so a rule for every page also reached the editor host. The app sets it (cachePublicPage
+            // in src/lib/cms/gate.server.ts).
             routeRules: {
-              "/**": { headers: { "cache-control": "public, max-age=0, s-maxage=60, stale-while-revalidate=86400", "vercel-cache-tag": "cms" } },
               "/healthz": { headers: { "cache-control": "no-store" } },
               "/admin": { headers: { "cache-control": "no-store" } },
               "/api/**": { headers: { "cache-control": "no-store" } },

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { adminEmails, isAdminEmail, adminOrigin, useSecureCookies, codeOutbox, authSecret, isAdminHost } from "./env.ts";
 import { isOwnBlobUrl, checkValue } from "./validate.ts";
 import { readBodyLimited } from "./body.ts";
-import { gate, hardenEditorResponse, hasEditorCookie } from "./gate.server.ts";
+import { cachePublicPage, gate, hardenEditorResponse, hasEditorCookie, neverStore, PAGE_CACHE, takePendingHeaders } from "./gate.server.ts";
 
 const KEYS = ["ADMIN_EMAILS", "ADMIN_HOST", "NODE_ENV", "CMS_OTP_OUTBOX", "BETTER_AUTH_SECRET", "BLOB_READ_WRITE_TOKEN"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -140,6 +140,90 @@ describe("host routing", () => {
     assert.equal(pub.headers.get("cache-control"), "public, max-age=0, s-maxage=60");
     assert.equal(pub.headers.get("vercel-cdn-cache-control"), null);
     assert.equal(pub.headers.get("content-security-policy"), null);
+  });
+  it("the CDN may keep a public page, and nothing that belongs to the editor, failed or has its own rule", () => {
+    set({ ADMIN_HOST: "admin.example.org", NODE_ENV: "production" });
+    const cached = (host: string, status = 200, headers: Record<string, string> = {}, path = "/pricing") => {
+      const response = new Response("x", { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
+      cachePublicPage(req(host, path), response);
+      return [response.headers.get("cache-control"), response.headers.get("vercel-cache-tag")];
+    };
+    assert.deepEqual(cached("www.example.org"), [PAGE_CACHE, "cms"]);
+    assert.deepEqual(cached("admin.example.org"), [null, null]);
+    assert.deepEqual(cached("www.example.org", 404), [null, null]);
+    assert.deepEqual(cached("www.example.org", 200, { "content-type": "application/json" }), [null, null]);
+    assert.deepEqual(cached("www.example.org", 200, { "cache-control": "no-store" }), ["no-store", null]);
+    // A visitor's own words in the address are drawn into the page, and a cookie belongs to one visitor.
+    assert.deepEqual(cached("www.example.org", 200, {}, "/contact?message=my+own+words"), ["private, no-store", null]);
+    assert.deepEqual(cached("www.example.org", 200, { "set-cookie": "a=b" }), ["private, no-store", null]);
+  });
+  it("what belongs to one visitor is stored nowhere, whatever public rule it came with", () => {
+    set({ ADMIN_HOST: "admin.example.org", NODE_ENV: "production" });
+    const NAMES = ["cache-control", "cdn-cache-control", "vercel-cdn-cache-control", "vercel-cache-tag"];
+    const rules = (path: string, headers: Record<string, string>, status = 200) => {
+      const response = new Response(null, { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
+      cachePublicPage(req("www.example.org", path), response);
+      return NAMES.map((name) => response.headers.get(name));
+    };
+    const open = { "cache-control": "public, s-maxage=600", "cdn-cache-control": "public, max-age=600", "vercel-cdn-cache-control": "max-age=600", "vercel-cache-tag": "cms" };
+    const words = "/contact?message=my+own+words";
+    for (const [path, extra] of [[words, {}], ["/pricing", { "set-cookie": "a=b" }]] as [string, Record<string, string>][]) {
+      assert.deepEqual(rules(path, { ...extra, "cache-control": open["cache-control"] }), ["private, no-store", null, null, null]);
+      assert.deepEqual(rules(path, { ...extra, "cdn-cache-control": open["cdn-cache-control"] }), ["private, no-store", "no-store", null, null]);
+      assert.deepEqual(rules(path, { ...extra, "vercel-cdn-cache-control": open["vercel-cdn-cache-control"] }), ["private, no-store", null, "no-store", null]);
+      assert.deepEqual(rules(path, { ...extra, ...open }), ["private, no-store", "no-store", "no-store", null]);
+      // A rule that is already strict stays word for word, and does not shield an open one beside it.
+      assert.deepEqual(rules(path, { ...extra, "cache-control": "no-store, max-age=0" }), ["no-store, max-age=0", null, null, null]);
+      assert.deepEqual(rules(path, { ...extra, ...open, "cache-control": "no-store" }), ["no-store", "no-store", "no-store", null]);
+      // "private" or "no-cache" alone still lets something keep a copy.
+      assert.deepEqual(rules(path, { ...extra, "cache-control": "private, max-age=60" }), ["private, no-store", null, null, null]);
+    }
+    // A cookie counts on any kind of response, and a redirect can carry the words on.
+    assert.deepEqual(rules("/data.json", { ...open, "content-type": "application/json", "set-cookie": "a=b" }), ["private, no-store", "no-store", "no-store", null]);
+    assert.deepEqual(rules(words, { "cache-control": "public, max-age=3600", location: words }, 301), ["private, no-store", null, null, null]);
+    // Without either, a response keeps its own rule, also when only the CDN has one.
+    assert.deepEqual(rules("/pricing", open), Object.values(open));
+    assert.deepEqual(rules("/pricing", { "vercel-cdn-cache-control": "no-store" }), [null, null, "no-store", null]);
+    assert.deepEqual(rules("/home", { "cache-control": "public, max-age=3600", location: "/" }, 301), ["public, max-age=3600", null, null, null]);
+    // Errors go through neverStore too (src/start.ts).
+    const failed = new Response(null, { status: 500, headers: open });
+    neverStore(failed);
+    assert.deepEqual(NAMES.map((name) => failed.headers.get(name)), ["private, no-store", "no-store", "no-store", null]);
+  });
+  it("a cookie or rule set through the framework is seen before the page rule is chosen", () => {
+    set({ ADMIN_HOST: "admin.example.org", NODE_ENV: "production" });
+    const draw = (host: string, pending: Headers) => {
+      const response = new Response("x", { headers: { "content-type": "text/html", "set-cookie": "first=1" } });
+      takePendingHeaders(response, pending);
+      hardenEditorResponse(req(host, "/pricing"), response);
+      cachePublicPage(req(host, "/pricing"), response);
+      assert.deepEqual([...pending], []); // or the framework would add them again, over ours
+      return response.headers;
+    };
+    const pending = () => new Headers([["set-cookie", "a=1"], ["set-cookie", "b=2"], ["cache-control", "public, s-maxage=600"], ["vercel-cdn-cache-control", "max-age=600"]]);
+    const page = draw("www.example.org", pending());
+    assert.deepEqual(page.getSetCookie(), ["first=1", "a=1", "b=2"]);
+    assert.equal(page.get("cache-control"), "private, no-store");
+    assert.equal(page.get("vercel-cdn-cache-control"), "no-store");
+    const editor = draw("admin.example.org", pending());
+    for (const name of ["cache-control", "cdn-cache-control", "vercel-cdn-cache-control"]) assert.equal(editor.get(name), "no-store", name);
+  });
+  it("a saved edit is on the public site within a minute, though the editor's purge cannot reach its cache", () => {
+    // How Vercel's CDN reads Cache-Control: fresh for s-maxage, then the old page once more while stale-while-revalidate lasts.
+    const seconds = (name: string) => Number(new RegExp(`(?:^|[ ,])${name}=(\\d+)`).exec(PAGE_CACHE)?.[1] ?? 0);
+    const stored = { at: 0, words: "old" };
+    const visit = (now: number, live: string) => {
+      const age = now - stored.at;
+      const shown = age < seconds("s-maxage") + seconds("stale-while-revalidate") ? stored.words : live;
+      if (age >= seconds("s-maxage")) Object.assign(stored, { at: now, words: live });
+      return shown;
+    };
+    assert.equal(visit(30, "old"), "old");
+    // Saved at 31 seconds, no purge. Nobody comes by until the minute is up, or for hours.
+    assert.equal(visit(60, "new"), "new");
+    Object.assign(stored, { at: 0, words: "old" });
+    assert.equal(visit(6 * 3600, "new"), "new");
+    assert.ok(seconds("s-maxage") > 0 && seconds("s-maxage") <= 60);
   });
   it("links cannot start //, /\\ or /\\evil", () => {
     for (const bad of ["/\\evil.com", "//evil.com", "/\\/evil.com"]) {
