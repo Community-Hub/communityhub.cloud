@@ -404,7 +404,7 @@ test.describe("finding your way", () => {
     await expect(page).toHaveURL(/\/about$/);
     const team = page.locator("#team");
     await expect(team.getByRole("heading", { name: "Our team" })).toBeInViewport();
-    // The people, roles and photos of the original site's team page, nothing added.
+    // The people, roles and photos of the original site's team page, plus Tanaka Ndove (added 23 Dec 2026).
     const people = await team.locator("li").evaluateAll((els) => els.map((el) => [...el.querySelectorAll("p")].map((p) => p.textContent?.trim()).join(", ")));
     expect(people).toEqual([
       "John Petersen, Director",
@@ -412,6 +412,7 @@ test.describe("finding your way", () => {
       "Gaurav Bora, Software Engineer",
       "Pratyush Bharti, Software Engineer",
       "Hitesh Jangid, Software Engineer",
+      "Tanaka Ndove, Project Manager",
     ]);
     // The photos load as the section comes into view.
     await expect(team.locator("img")).toHaveCount(people.length);
