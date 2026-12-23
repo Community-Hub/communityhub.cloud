@@ -3,7 +3,7 @@
 import { registerText } from "./register";
 
 export const txt = registerText("phoneApp", "Phone App", {
-  title1: "Phone App — Community Hub",
+  title1: "Phone App | Community Hub",
   h11: "Phone App",
   figcaption1: "Oberlin — Oberlin College Carbon Neutral Stories",
   h21: "Control a sign",

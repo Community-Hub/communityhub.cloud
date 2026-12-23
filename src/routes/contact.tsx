@@ -49,7 +49,7 @@ export const Route = createFileRoute("/contact")({
   }),
   head: () => ({
     meta: [
-      { title: `${contactContent.title} — Community Hub` },
+      { title: `${contactContent.title} | Community Hub` },
       { name: "description", content: copy.siteFooter.FooterChapter.p2 },
     ],
   }),

@@ -3,7 +3,7 @@
 import { registerText } from "./register";
 
 export const txt = registerText("studios", "Studios", {
-  title1: "Studios — Community Hub",
+  title1: "Studios | Community Hub",
   content1: "Studios makes it easy to tell the story behind a community’s data, as an interactive story, a map, or a loop for digital signage.",
   title2: "Oberlin · Carbon Neutral Stories",
   body1: "Orb maps place live readings where they happen, so people can compare buildings and sensors in a place they recognize.",

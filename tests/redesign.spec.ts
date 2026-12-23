@@ -380,7 +380,7 @@ test.describe("finding your way", () => {
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page.getByText("How would you like to meet?")).toHaveCount(0);
     await expect(page.getByLabel("Message")).toHaveValue("I would like a demo of Community Hub.");
-    await expect(page).toHaveTitle("Contact us — Community Hub");
+    await expect(page).toHaveTitle("Contact us | Community Hub");
     expect(await page.locator("body").innerText()).not.toMatch(/book a demo/i);
   });
 

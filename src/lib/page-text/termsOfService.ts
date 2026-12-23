@@ -3,9 +3,9 @@
 import { registerText } from "./register";
 
 export const txt = registerText("termsOfService", "Terms of Service", {
-  title1: "Terms of Service — Community Hub",
+  title1: "Terms of Service | Community Hub",
   content1: "The terms that govern access to Community Hub websites and products, including optional read-only Google Sheets connections.",
-  content2: "Terms of Service — Community Hub",
+  content2: "Terms of Service | Community Hub",
   content3: "The agreement between Community Hub and the organizations and people who use its websites, dashboards, signage and data tools.",
   title2: "Acceptance of these terms",
   p1: "These Terms of Service (“Terms”) are an agreement between Community Hub Inc (“Community Hub”, “we”, “us” or “our”) and you, the person or organization using our websites and products (“you”). By accessing or using Community Hub, you agree to these Terms. If you do not agree, do not use the service.",

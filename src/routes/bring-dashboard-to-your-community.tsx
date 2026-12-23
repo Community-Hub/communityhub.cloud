@@ -18,7 +18,7 @@ export const Route = createFileRoute("/bring-dashboard-to-your-community")({
   },
   head: ({ loaderData }) => ({
     meta: loaderData
-      ? [{ title: `${loaderData.title} — Community Hub` }, { name: "description", content: loaderData.description }]
+      ? [{ title: `${loaderData.title} | Community Hub` }, { name: "description", content: loaderData.description }]
       : [],
   }),
   component: BringGuidePage,
