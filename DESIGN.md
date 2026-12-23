@@ -230,7 +230,7 @@ Flat by default. Depth comes from page bands (white, field, lime pale, pine) and
 - Sign-in is one white card: an email field, then a 6-digit code. No passwords.
 
 ### Our team (About)
-- Six portraits (7:8, 1.25rem corners, hairline) in one row on wide screens and two rows of three below 1024px; the name in ink 600 with the role under it in small type. Names, roles and photos are those of the original site's team page; nothing is added. "Our team" in the menu opens About at this section.
+- Six portraits (7:8, 1.25rem corners, hairline) in one row on wide screens and two rows of three below 1024px; the name in ink 600 with the role under it in small type. Names, roles and photos are those of the original site's team page, plus Tanaka Ndove, Project Manager (Kusi, 2026-12-23). "Our team" in the menu opens About at this section.
 
 ### Category tabs (signature)
 - A row of pill buttons (ARIA tabs, arrow keys): the chosen product is a pine pill with white text, the others white with a hairline, so they read as things to press (the reviewers took the old underline bar for a list of headings). The chosen product shows its icon, name, one plain sentence, "Learn more", and its live example.
