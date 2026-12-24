@@ -3,9 +3,9 @@
 import { registerText } from "./register";
 
 export const txt = registerText("privacyPolicy", "Privacy Policy", {
-  title1: "Privacy Policy — Community Hub",
+  title1: "Privacy Policy | Community Hub",
   content1: "How Community Hub collects, uses, shares and protects information, including read-only Google Sheets data from connected Google accounts.",
-  content2: "Privacy Policy — Community Hub",
+  content2: "Privacy Policy | Community Hub",
   content3: "How Community Hub handles account information, usage data, cookies and read-only Google Sheets data.",
   title2: "Who we are",
   p1: "Community Hub Inc (“Community Hub”, “we”, “us” or “our”) provides community data and communication software: Data Hub, Building Dashboard, Citywide Dashboard, digital signage, the phone app, embeddables, Stories and the associated websites.",

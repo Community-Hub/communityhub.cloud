@@ -12,7 +12,7 @@ export const Route = createFileRoute("/studios_/view")({
     map: typeof search.map === "string" ? search.map : undefined,
   }),
   component: StudioView,
-  head: () => ({ meta: [{ title: "Studios — Community Hub" }] }),
+  head: () => ({ meta: [{ title: "Studios | Community Hub" }] }),
 });
 
 /** A published map, story or loop from Studios, shown full screen inside communityhub.cloud. */

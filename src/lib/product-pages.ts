@@ -17,7 +17,7 @@ const more = (links: ProductSlide["links"]): ProductSlide => ({
 
 export const productPages: Record<string, { title: string; slides: ProductSlide[] }> = {
   services: {
-    title: "Design Services — Community Hub",
+    title: "Design Services | Community Hub",
     slides: [
       {
         label: "Design services", title: "Design services",
@@ -57,7 +57,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   phone: {
-    title: "Phone App — Community Hub",
+    title: "Phone App | Community Hub",
     slides: [
       {
         label: "Phone App", title: "Phone App",
@@ -112,7 +112,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   embed: {
-    title: "Web Embeddables — Community Hub",
+    title: "Web Embeddables | Community Hub",
     slides: [
       {
         label: "Web Embeddables",
@@ -175,7 +175,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   building: {
-    title: "Building Dashboard — Community Hub",
+    title: "Building Dashboard | Community Hub",
     slides: [
       {
         label: "Building Dashboard",
@@ -227,7 +227,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   city: {
-    title: "Citywide Dashboard — Community Hub",
+    title: "Citywide Dashboard | Community Hub",
     slides: [
       {
         label: "Citywide Dashboard",
@@ -260,7 +260,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   hub: {
-    title: "Data Hub — Community Hub",
+    title: "Data Hub | Community Hub",
     slides: [
       {
         label: "Data Hub",
@@ -300,7 +300,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   stories: {
-    title: "Stories — Community Hub",
+    title: "Stories | Community Hub",
     slides: [
       {
         label: "Stories",
@@ -356,7 +356,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   calendar: {
-    title: "Community Calendar — Community Hub",
+    title: "Community Calendar | Community Hub",
     slides: [
       {
         label: "MidTown Cleveland",
@@ -399,7 +399,7 @@ export const productPages: Record<string, { title: string; slides: ProductSlide[
     ],
   },
   voices: {
-    title: "Community Voices — Community Hub",
+    title: "Community Voices | Community Hub",
     slides: [
       {
         label: "Community Voices",

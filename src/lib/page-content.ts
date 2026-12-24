@@ -302,15 +302,15 @@ const communities = {
 const meta = {
   home: { title: "Community Hub" },
   ogDescription: { text: "Community Hub is a community-centered communication platform that connects people with local information, resources and each other." },
-  about: { title: "About — Community Hub" },
-  communities: { title: "Communities — Community Hub", description: "Cities, neighborhoods, schools, campuses and museums using Community Hub, each with its real place." },
-  pricing: { title: "Pricing — Community Hub", description: "Three Community Hub bundles, each quoted for your site." },
-  products: { title: "Products and Services — Community Hub" },
-  story: { title: "Story of the Dashboard — Community Hub", description: "The Story of the Dashboard presentation, and its original slides." },
-  digitalSignage: { title: "Digital Signage — Community Hub" },
-  resources: { title: "Resources — Community Hub" },
-  research: { title: "Research — Community Hub" },
-  toolkit: { title: "Teacher toolkit — Community Hub" },
+  about: { title: "About | Community Hub" },
+  communities: { title: "Communities | Community Hub", description: "Cities, neighborhoods, schools, campuses and museums using Community Hub, each with its real place." },
+  pricing: { title: "Pricing | Community Hub", description: "Three Community Hub bundles, each quoted for your site." },
+  products: { title: "Products and Services | Community Hub" },
+  story: { title: "Story of the Dashboard | Community Hub", description: "The Story of the Dashboard presentation, and its original slides." },
+  digitalSignage: { title: "Digital Signage | Community Hub" },
+  resources: { title: "Resources | Community Hub" },
+  research: { title: "Research | Community Hub" },
+  toolkit: { title: "Teacher toolkit | Community Hub" },
 };
 
 export const pc = { meta, about, communities, pricing, resources, digitalSignage, products, research, story, toolkit, chapters, notFound, siteFooter, siteHeader };

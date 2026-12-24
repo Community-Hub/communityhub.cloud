@@ -8,7 +8,7 @@ export const Route = createFileRoute("/lorawan_/console")({
   component: LoRaWANConsole,
   head: () => ({
     meta: [
-      { title: "LoRaWAN console — Community Hub" },
+      { title: "LoRaWAN console | Community Hub" },
       { name: "description", content: "Sign in to your organization's LoRaWAN network: gateways, sensors, readings and alerts." },
     ],
   }),

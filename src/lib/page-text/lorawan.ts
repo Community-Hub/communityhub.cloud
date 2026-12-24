@@ -3,7 +3,7 @@
 import { registerText } from "./register";
 
 export const txt = registerText("lorawan", "LoRaWAN", {
-  title1: "LoRaWAN — Community Hub",
+  title1: "LoRaWAN | Community Hub",
   content1: "LoRaWAN makes it easy for schools and campuses to run their own private network of environmental sensors, with readings that flow into Data Hub.",
   title2: "Sensors and gateways",
   body1: "Air quality and energy sensors send their readings over long-range radio to a gateway on site.",

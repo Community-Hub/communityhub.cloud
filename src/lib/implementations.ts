@@ -352,11 +352,11 @@ export const findImplementationCase = (slug: string) => implementationCases.find
 /** The words around the implementations pages, as the live site has them. */
 export const implementationCopy = {
   meta: {
-    title: "Implementations — Community Hub",
+    title: "Implementations | Community Hub",
     description:
       "Community Hub in cities and neighborhoods, K–12 schools, colleges and universities, and museums: each place’s story and its live dashboard.",
     /** After a place's name in its browser tab title. */
-    caseTitle: "— Implementations — Community Hub",
+    caseTitle: "| Implementations | Community Hub",
   },
   index: {
     readStory: "Read the story",
